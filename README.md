@@ -2,7 +2,7 @@
 AI Portfolio for Fall 2025
 
 ## About Me
-I am an Applied AI student at Houston Community College, specializing in 
+I am an Applied AI student at Houston City College, specializing in 
 deep learning and computer vision. This portfolio showcases my journey 
 through the AI & Robotics program.
 
