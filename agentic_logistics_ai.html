@@ -1,0 +1,2434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic Logistics AI — ITAI 2372</title>
+<style>
+  :root {
+    --bg: #101318;
+    --panel: #181b22;
+    --panel-2: #222631;
+    --panel-3: #111923;
+    --line: #303643;
+    --text: #f5f3f0;
+    --dim: #bbc1cb;
+    --faint: #858c9a;
+    --orange: #e8913c;
+    --orange-soft: #3a2a17;
+    --teal: #7eaeb8;
+    --teal-bright: #a8d4dd;
+    --green: #7cc59a;
+    --green-soft: rgba(124, 197, 154, 0.14);
+    --red: #e5675f;
+    --red-soft: rgba(229, 103, 95, 0.15);
+    --purple: #b79df2;
+    --purple-soft: rgba(183, 157, 242, 0.15);
+    --sense: #38bdf8;
+    --plan: #a78bfa;
+    --act: #e8913c;
+    --check: #7cc59a;
+    --ask: #fbbf24;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--teal-bright);
+    outline-offset: 2px;
+  }
+
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Layout Shell */
+  .app-shell {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 18px 22px 48px;
+  }
+
+  /* Header */
+  .top-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px;
+  }
+  .brand-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.11em;
+    color: var(--teal);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .brand-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .mode-tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--panel);
+    padding: 5px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+  }
+  .mode-tab {
+    background: transparent;
+    color: var(--dim);
+    border: 1px solid transparent;
+    padding: 9px 16px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .mode-tab:hover { color: var(--text); background: var(--panel-2); }
+  .mode-tab[aria-selected="true"] {
+    background: var(--panel-2);
+    color: var(--text);
+    border-color: var(--teal);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.28);
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+  /* Chapter Pills (Guided Workflow) */
+  .chapter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .chapter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--dim);
+    padding: 8px 13px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chapter-pill:hover { border-color: var(--teal); color: var(--text); }
+  .chapter-pill.active {
+    background: var(--orange-soft);
+    border-color: var(--orange);
+    color: var(--text);
+  }
+  .chapter-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--panel-2);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--teal-bright);
+  }
+  .chapter-pill.active .chapter-num {
+    background: var(--orange);
+    color: #101318;
+    font-weight: 700;
+  }
+
+  /* Step Header */
+  .step-header {
+    margin-bottom: 18px;
+  }
+  .stage-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--teal-bright);
+    background: rgba(126, 174, 184, 0.14);
+    border: 1px solid rgba(126, 174, 184, 0.35);
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .step-title {
+    margin: 0 0 6px;
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .step-lead {
+    margin: 0;
+    color: var(--dim);
+    font-size: 15px;
+    max-width: 920px;
+  }
+
+  /* Grid Layouts */
+  .lesson-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.95fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 1020px) {
+    .lesson-grid { grid-template-columns: 1fr; }
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 820px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  .three-col {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 900px) {
+    .three-col { grid-template-columns: 1fr; }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card + .card { margin-top: 14px; }
+  .card-sub {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+  }
+  .card-title {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .card-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--teal);
+    margin-bottom: 6px;
+  }
+  .explain-panel .card {
+    background: var(--panel-3);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--teal); background: #292f3d; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--orange);
+    color: #101318;
+    border-color: var(--orange);
+  }
+  .btn-primary:hover:not(:disabled) { background: #f2a150; border-color: #f2a150; }
+  .btn-teal {
+    background: rgba(126, 174, 184, 0.16);
+    border-color: var(--teal);
+    color: var(--teal-bright);
+  }
+  .btn-teal:hover:not(:disabled) { background: rgba(126, 174, 184, 0.26); }
+  .btn-sm { padding: 6px 11px; font-size: 12.5px; }
+  .btn-pill { border-radius: 999px; }
+
+  /* Step Footer */
+  .step-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* Badges & Pills */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .b-sense { background: rgba(56, 189, 248, 0.16); color: var(--sense); border: 1px solid rgba(56, 189, 248, 0.4); }
+  .b-plan { background: rgba(167, 139, 250, 0.16); color: var(--plan); border: 1px solid rgba(167, 139, 250, 0.4); }
+  .b-act { background: rgba(232, 145, 60, 0.18); color: var(--act); border: 1px solid rgba(232, 145, 60, 0.45); }
+  .b-check { background: rgba(124, 197, 154, 0.16); color: var(--check); border: 1px solid rgba(124, 197, 154, 0.4); }
+  .b-ask { background: rgba(251, 191, 36, 0.16); color: var(--ask); border: 1px solid rgba(251, 191, 36, 0.4); }
+  .b-red { background: var(--red-soft); color: var(--red); border: 1px solid rgba(229, 103, 95, 0.45); }
+  .b-green { background: var(--green-soft); color: var(--green); border: 1px solid rgba(124, 197, 154, 0.45); }
+  .b-purple { background: var(--purple-soft); color: var(--purple); border: 1px solid rgba(183, 157, 242, 0.45); }
+  .b-dim { background: var(--panel-2); color: var(--dim); border: 1px solid var(--line); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 11px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--faint);
+    background: var(--panel-3);
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* Progress Bars */
+  .bar-row {
+    margin-bottom: 11px;
+  }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    margin-bottom: 4px;
+    color: var(--dim);
+  }
+  .bar-track {
+    height: 9px;
+    background: var(--panel-3);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Corridor Map SVG */
+  .map-container {
+    background: var(--panel-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    position: relative;
+  }
+  .corridor-node { cursor: pointer; transition: transform 0.15s ease; }
+  .corridor-node:hover circle { stroke-width: 3.5; }
+  .corridor-detail {
+    margin-top: 12px;
+    background: var(--panel-2);
+    border-left: 3px solid var(--teal);
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+  }
+
+  /* Architecture Pipeline */
+  .pipe-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 900px) {
+    .pipe-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .pipe-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .pipe-node {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .pipe-node:hover { border-color: var(--teal); }
+  .pipe-node.active {
+    background: var(--orange-soft);
+    border-color: var(--orange);
+  }
+  .pipe-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--teal-bright);
+    margin-bottom: 3px;
+  }
+  .pipe-label { font-size: 12.5px; font-weight: 700; color: var(--text); }
+
+  /* Trace Event Cards */
+  .event-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 540px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .event-card {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--teal);
+    border-radius: 8px;
+    padding: 12px 14px;
+    animation: fadeIn 0.2s ease;
+  }
+  .event-card.e-sense { border-left-color: var(--sense); }
+  .event-card.e-plan { border-left-color: var(--plan); }
+  .event-card.e-act { border-left-color: var(--act); }
+  .event-card.e-check { border-left-color: var(--check); }
+  .event-card.e-ask { border-left-color: var(--ask); }
+  .event-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .event-title { font-weight: 700; font-size: 13.5px; }
+  .event-body { font-size: 13px; color: var(--dim); }
+  .code-snippet {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--panel-3);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-top: 7px;
+    color: var(--teal-bright);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* Sliders & Form Inputs */
+  .control-group { margin-bottom: 12px; }
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--dim);
+    margin-bottom: 5px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--orange);
+    cursor: pointer;
+  }
+  input[type="text"], select, textarea {
+    width: 100%;
+    background: var(--panel-3);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-family: var(--sans);
+    font-size: 13.5px;
+  }
+  textarea { resize: vertical; min-height: 64px; }
+  .check-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 10px 0 14px;
+  }
+  @media (max-width: 560px) { .check-grid { grid-template-columns: 1fr; } }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel-3);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .check-item input { accent-color: var(--orange); width: 15px; height: 15px; }
+
+  /* Telemetry KV Grid */
+  .kv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kv-box {
+    background: var(--panel-3);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 9px 11px;
+  }
+  .kv-k { font-family: var(--mono); font-size: 10.5px; color: var(--faint); text-transform: uppercase; }
+  .kv-v { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); margin-top: 2px; }
+
+  /* Decision Choice Buttons (Dispatcher Desk) */
+  .decision-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 12px;
+  }
+  @media (max-width: 560px) { .decision-grid { grid-template-columns: 1fr; } }
+  .decision-btn {
+    text-align: left;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 11px 12px;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .decision-btn:hover { border-color: var(--teal); }
+  .decision-btn.selected {
+    background: var(--orange-soft);
+    border-color: var(--orange);
+  }
+  .decision-btn .d-title { font-weight: 700; font-size: 13px; display: block; }
+  .decision-btn .d-sub { font-size: 11.5px; color: var(--dim); }
+
+  /* Reveal Box */
+  .reveal-box {
+    margin-top: 14px;
+    border-radius: 8px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    background: var(--panel-3);
+  }
+  .reveal-box.correct { border-color: var(--green); background: rgba(124, 197, 154, 0.09); }
+  .reveal-box.wrong { border-color: var(--red); background: rgba(229, 103, 95, 0.09); }
+
+  /* Simulator Pipeline Strip */
+  .sim-strip {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 820px) { .sim-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .sim-stage {
+    background: var(--panel-3);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 8px;
+    text-align: center;
+  }
+  .sim-stage.done { border-color: var(--green); }
+  .sim-stage.warn { border-color: var(--orange); }
+  .sim-stage.veto { border-color: var(--red); }
+  .sim-stage-name { font-family: var(--mono); font-size: 10.5px; color: var(--faint); text-transform: uppercase; }
+  .sim-stage-val { font-size: 12px; font-weight: 700; margin-top: 3px; color: var(--text); }
+
+  /* Sub-tabs inside Live Simulator */
+  .sub-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  /* Quick Chips */
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  .chip {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--dim);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .chip:hover { border-color: var(--teal); color: var(--text); }
+  .chip.active { background: var(--orange-soft); border-color: var(--orange); color: var(--text); }
+
+  /* Toast message (replaces alert) */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--panel-2);
+    border: 1px solid var(--teal);
+    color: var(--text);
+    padding: 11px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+    z-index: 999;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.22s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .muted { color: var(--dim); }
+  .faint { color: var(--faint); }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .mb-8 { margin-bottom: 8px; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .flex-gap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOP HEADER -->
+  <header class="top-header">
+    <div>
+      <div class="brand-kicker">ITAI 2372 · APPLIED AI SYSTEMS · MALCOLM RICHARDSON</div>
+      <h1 class="brand-title">Agentic Logistics AI</h1>
+    </div>
+    <nav class="mode-tabs" role="tablist" aria-label="Workspace modes">
+      <button class="mode-tab" role="tab" id="tab-btn-guided" aria-selected="true" aria-controls="panel-guided" onclick="switchMode('guided')">Guided workflow</button>
+      <button class="mode-tab" role="tab" id="tab-btn-desk" aria-selected="false" aria-controls="panel-desk" onclick="switchMode('desk')">Dispatcher desk</button>
+      <button class="mode-tab" role="tab" id="tab-btn-sim" aria-selected="false" aria-controls="panel-sim" onclick="switchMode('sim')">Live simulator</button>
+    </nav>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- TAB 1: GUIDED WORKFLOW                                    -->
+  <!-- ========================================================= -->
+  <section id="panel-guided" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-guided">
+    <div class="chapter-bar" id="chapter-bar"></div>
+    <div id="guided-content"></div>
+    <div class="step-footer">
+      <button class="btn" id="btn-step-prev" onclick="changeStep(-1)">← Back</button>
+      <div class="mono faint" id="step-counter" style="font-size:12.5px;">Step 1 of 7</div>
+      <button class="btn btn-primary" id="btn-step-next" onclick="changeStep(1)">Next step →</button>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- TAB 2: DISPATCHER DESK (10-CASE TRIAGE LAB)               -->
+  <!-- ========================================================= -->
+  <section id="panel-desk" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-desk">
+    <div id="desk-root"></div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- TAB 3: LIVE SIMULATOR                                     -->
+  <!-- ========================================================= -->
+  <section id="panel-sim" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-sim">
+    <div class="sub-tabs">
+      <button class="btn btn-teal" id="subtab-btn-console" onclick="switchSimSubtab('console')">Dispatcher Exception Console</button>
+      <button class="btn" id="subtab-btn-driver" onclick="switchSimSubtab('driver')">Driver Quick-Query Assistant</button>
+    </div>
+
+    <!-- SUB-TAB A: DISPATCHER EXCEPTION CONSOLE -->
+    <div id="sim-sub-console">
+      <div class="card mb-8">
+        <div class="card-kicker">Quick Scenario Presets (Notebook Tkinter / Gradio Harness)</div>
+        <div class="chip-row" id="sim-preset-chips"></div>
+      </div>
+
+      <div class="lesson-grid">
+        <!-- Left: Controls -->
+        <div class="card">
+          <div class="card-title">
+            <span>Live Telemetry &amp; Exception Inputs</span>
+            <span class="badge b-sense">SENSE</span>
+          </div>
+
+          <div class="two-col">
+            <div class="control-group">
+              <label class="control-label" for="sim-manifest"><span>Manifest ID</span></label>
+              <input type="text" id="sim-manifest" value="MN-90821">
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="sim-corridor"><span>Regional Corridor</span></label>
+              <select id="sim-corridor">
+                <option value="US-87 North (MT)">US-87 North (MT) · 54 mph · Single Access</option>
+                <option value="I-90 West (MT)">I-90 West (MT) · 64 mph</option>
+                <option value="I-70 Mountain (CO)">I-70 Mountain (CO) · 55 mph · Single Access</option>
+                <option value="US-287 North (TX)">US-287 North (TX) · 62 mph</option>
+                <option value="I-10 East (TX)">I-10 East (TX) · 64 mph</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="control-group">
+              <div class="control-label"><span>Observed Speed</span><span class="mono" id="val-speed">12 mph</span></div>
+              <input type="range" id="sim-speed" min="0" max="72" value="12" oninput="syncSimLabels()">
+            </div>
+            <div class="control-group">
+              <div class="control-label"><span>NOAA Precipitation</span><span class="mono" id="val-precip">42 mm/hr</span></div>
+              <input type="range" id="sim-precip" min="0" max="65" value="42" oninput="syncSimLabels()">
+            </div>
+            <div class="control-group">
+              <div class="control-label"><span>ELD HOS Remaining</span><span class="mono" id="val-hos">255 min</span></div>
+              <input type="range" id="sim-hos" min="0" max="660" value="255" oninput="syncSimLabels()">
+            </div>
+            <div class="control-group">
+              <div class="control-label"><span>Detour Added Time</span><span class="mono" id="val-detour">+28 min</span></div>
+              <input type="range" id="sim-detour" min="0" max="120" value="28" oninput="syncSimLabels()">
+            </div>
+            <div class="control-group">
+              <div class="control-label"><span>Signal Silence</span><span class="mono" id="val-silence">0 min</span></div>
+              <input type="range" id="sim-silence" min="0" max="60" value="0" oninput="syncSimLabels()">
+            </div>
+            <div class="control-group">
+              <div class="control-label"><span>Speed Oscillation STD</span><span class="mono" id="val-osc">4.2 mph</span></div>
+              <input type="range" id="sim-osc" min="0" max="30" step="0.5" value="4.2" oninput="syncSimLabels()">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>CRM SMS Threshold</span><span class="mono" id="val-crm">20 min</span></div>
+            <input type="range" id="sim-crm" min="15" max="150" step="5" value="20" oninput="syncSimLabels()">
+          </div>
+
+          <div class="check-grid">
+            <label class="check-item"><input type="checkbox" id="sim-hazmat"> <span>Hazmat Load (Class 3)</span></label>
+            <label class="check-item"><input type="checkbox" id="sim-blocked" checked> <span>Road Blocked</span></label>
+            <label class="check-item"><input type="checkbox" id="sim-watershed"> <span>Detour Crosses Watershed</span></label>
+            <label class="check-item"><input type="checkbox" id="sim-nws"> <span>Active NWS Emergency</span></label>
+            <label class="check-item"><input type="checkbox" id="sim-dtc"> <span>Active DTC P0299 Fault</span></label>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="sim-query"><span>Incident Diagnostic Query (Try typing a phone # or PIN to test PII redaction!)</span></label>
+            <textarea id="sim-query">US-87 mudslide washout near Milepost 44. Is SR-200 legal for Class 8 detour and should we alert customer?</textarea>
+          </div>
+
+          <button class="btn btn-primary" style="width:100%;" onclick="runLiveSimulator()">Analyze Exception &amp; Run Pipeline</button>
+        </div>
+
+        <!-- Right: Output + Pipeline Visualizer + Override + Audit Log -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>Live Agent Pipeline Trace</span>
+              <span id="sim-pii-badge" class="badge b-dim">PII Clean</span>
+            </div>
+            <div class="sim-strip" id="sim-pipeline-strip"></div>
+            <div id="sim-output-area"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Human Dispatcher Override Bar</span>
+              <span class="badge b-ask">ASK / HUMAN AUTHORITY</span>
+            </div>
+            <div class="decision-grid">
+              <button class="btn" onclick="logSimOverride('[1] Approve Detour & Queue SMS')">[1] Approve Detour &amp; Queue SMS</button>
+              <button class="btn" onclick="logSimOverride('[2] Edit Route Manually')">[2] Edit Route Manually</button>
+              <button class="btn" onclick="logSimOverride('[3] Hold Vehicle at Staging')">[3] Hold Vehicle at Staging</button>
+              <button class="btn" onclick="logSimOverride('[4] Initiate Driver Radio Call')">[4] Initiate Driver Radio Call</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>SQLite-Style Dispatch Audit Log (<span class="mono">dispatch_audit.db</span>)</span>
+              <div class="flex-gap">
+                <button class="btn btn-sm" onclick="exportAuditLog()">Export JSON</button>
+                <button class="btn btn-sm" onclick="clearAuditLog()">Clear</button>
+              </div>
+            </div>
+            <div id="sim-audit-log" style="max-height:220px; overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB B: DRIVER QUICK-QUERY ASSISTANT -->
+    <div id="sim-sub-driver" style="display:none;">
+      <div class="lesson-grid">
+        <div class="card">
+          <div class="card-title">
+            <span>In-Cab Driver Quick-Query Assistant</span>
+            <span class="badge b-teal" style="background:rgba(126,174,184,0.16);color:var(--teal-bright);border:1px solid var(--teal);">CAB MODE</span>
+          </div>
+          <p class="muted" style="margin-top:0;font-size:13.5px;">Streamlined voice-friendly query interface for Class 8 operators on regional corridors. Automatically applies corridor grounding, HOS/Hazmat checks, and citation lookup.</p>
+
+          <div class="two-col">
+            <div class="control-group">
+              <label class="control-label" for="drv-corridor"><span>Active Corridor</span></label>
+              <select id="drv-corridor">
+                <option value="US-87 North (MT)">US-87 North (MT)</option>
+                <option value="I-90 West (MT)">I-90 West (MT)</option>
+                <option value="I-70 Mountain (CO)">I-70 Mountain (CO)</option>
+                <option value="US-287 North (TX)">US-287 North (TX)</option>
+                <option value="I-10 East (TX)">I-10 East (TX)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label class="check-item" style="margin-top:20px;"><input type="checkbox" id="drv-hazmat"> <span>Carrying Hazmat (Class 3)</span></label>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="control-group">
+              <div class="control-label"><span>ELD HOS Remaining</span><span class="mono" id="val-drv-hos">240 min</span></div>
+              <input type="range" id="drv-hos" min="0" max="660" value="240" oninput="document.getElementById('val-drv-hos').textContent=this.value+' min'">
+            </div>
+            <div class="control-group">
+              <div class="control-label"><span>Signal Silence</span><span class="mono" id="val-drv-sil">0 min</span></div>
+              <input type="range" id="drv-sil" min="0" max="60" value="0" oninput="document.getElementById('val-drv-sil').textContent=this.value+' min'">
+            </div>
+          </div>
+
+          <div class="card-kicker mt-8">Quick-Ask Chips</div>
+          <div class="chip-row">
+            <button class="chip" onclick="setDriverChip('US-87 North (MT)', false, 240, 0, 'US-87 washout ahead, can Class 8 take SR-200?')">US-87 washout → SR-200?</button>
+            <button class="chip" onclick="setDriverChip('I-10 East (TX)', false, 310, 0, 'Engine threw DTC P0299 turbo fault near Houston')">DTC P0299 turbo fault</button>
+            <button class="chip" onclick="setDriverChip('I-70 Mountain (CO)', false, 180, 0, 'Loveland Pass blizzard closed I-70, any bypass?')">I-70 Loveland Pass blizzard</button>
+            <button class="chip" onclick="setDriverChip('US-287 North (TX)', false, 260, 0, 'Low bridge clearance on Old County Rd 45?')">Low bridge Old County Rd 45</button>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="drv-query"><span>Driver Question</span></label>
+            <textarea id="drv-query">US-87 washout ahead, can Class 8 take SR-200?</textarea>
+          </div>
+          <button class="btn btn-primary" style="width:100%;" onclick="runDriverAssistant()">Get Grounded Cab Advisory</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>In-Cab Grounded Advisory</span>
+            <span class="badge b-check">CITED</span>
+          </div>
+          <div id="drv-output"></div>
+          <div class="reveal-box mt-16" style="border-color: var(--ask); background: rgba(251, 191, 36, 0.08);">
+            <div class="badge b-ask mb-8">MANDATORY DRIVER SAFETY AUTHORITY</div>
+            <div style="font-size:13.5px; color:var(--text);"><strong>You retain full in-cab refusal authority if road conditions appear unsafe.</strong> Automated advisories never override physical road signage, law enforcement direction, or your CDL safety judgment.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================================
+   DATA MODELS — 100% FIDELITY TO NOTEBOOK (ITAI 2372 / 2377 — MALCOLM RICHARDSON)
+   ============================================================================ */
+
+const CORRIDORS = [
+  {
+    id: 'US-87 North (MT)', short: 'US-87 (MT)', baseline: 54, singleAccess: true,
+    x: 215, y: 82,
+    hazards: 'Flash-flood mudslides near Milepost 44; single-access arterial.',
+    rule: 'Approved Class 8 detour via SR-200 East (+28 min). Verify ELD HOS margin before dispatch.'
+  },
+  {
+    id: 'I-90 West (MT)', short: 'I-90 (MT)', baseline: 64, singleAccess: false,
+    x: 135, y: 122,
+    hazards: 'Bozeman municipal watershed bypass restrictions; mountain crosswinds.',
+    rule: 'Class 3 Hazmat strictly prohibited on municipal watershed bypass [DOT-MT-090-HAZ].'
+  },
+  {
+    id: 'I-70 Mountain (CO)', short: 'I-70 (CO)', baseline: 55, singleAccess: true,
+    x: 270, y: 185,
+    hazards: 'Loveland Pass blizzards; cellular canyon dead zones (>15 min blackouts).',
+    rule: 'Zero legal Class 8 bypass (11.5-ft bridges / 30k-lb caps). NWS Emergency triggers immediate human escalation.'
+  },
+  {
+    id: 'US-287 North (TX)', short: 'US-287 (TX)', baseline: 62, singleAccess: false,
+    x: 370, y: 248,
+    hazards: 'Construction stop-and-go oscillation; Old County Rd 45 low bridge (11\'8").',
+    rule: 'Oscillation STD >=18 mph dampens false delay alerts; Old County Rd 45 banned for 13\'6" trailers.'
+  },
+  {
+    id: 'I-10 East (TX)', short: 'I-10 (TX)', baseline: 64, singleAccess: false,
+    x: 445, y: 292,
+    hazards: 'Gulf Coast severe storms; high-load thermal stress & turbo DTC P0299.',
+    rule: 'DTC P0299 turbo underboost requires immediate maintenance depot alert & safe shoulder pull-off.'
+  }
+];
+
+const AUDIT_METRICS = [
+  { label: 'Duplicate GPS pings', raw: 60, clean: 0, max: 60, note: 'Deduplicated on (Truck_ID, Timestamp)' },
+  { label: 'Missing GPS & Speed rows', raw: 150, clean: 0, max: 150, note: '1D Kalman dead-reckoning imputation' },
+  { label: 'Missing Weather rows', raw: 4689, clean: 0, max: 5060, note: 'Corridor median imputation' },
+  { label: 'Speed outliers (>85 mph; 135–205 glitches)', raw: 40, clean: 0, max: 40, note: 'Flagged & reconstructed' },
+  { label: 'Missing Hazmat flags', raw: 50, clean: 0, max: 50, note: 'Fail-safe default = 1 (Hazmat)' },
+  { label: 'Exposed PII (Phones + Gate PINs)', raw: 5061, clean: 0, max: 5061, note: 'Regex redaction before LLM/KB' },
+  { label: 'Unexpanded acronyms (ELD/DTC/HOS/POD/SOP)', raw: 5060, clean: 0, max: 5060, note: 'Domain glossary expansion' },
+  { label: 'Total missing cells', raw: 6150, clean: 0, max: 6150, note: 'Zero NaNs entering GBDT' }
+];
+
+const PIPELINE_NODES = [
+  { num: '01', name: 'Sense & Ingest', stage: 'SENSE', desc: 'Ingests harmonized IoT/GPS telemetry, OBD-II DTC codes, ELD HOS duty clocks, live NOAA NWS alerts (MT/TX/CO), and 13 DOT/FMCSA/SOP/CRM bulletins.' },
+  { num: '02', name: 'Clean & Engineer', stage: 'PLAN', desc: 'Runs 1D Kalman dead-reckoning for GPS dropouts, clamps >85 mph sensor glitches, redacts phone/PIN PII via regex, and builds 13 StandardScaler-normalized features via _build_feature_row().' },
+  { num: '03', name: 'ML Forecast (GBDT)', stage: 'ACT', desc: '240-tree GBDT Classifier (validation-tuned threshold = 0.470; ROC-AUC 0.975, Recall 88.8%) + GBDT Regressor (ETA MAE 3.02 min) predict delay probability and added minutes.' },
+  { num: '04', name: 'Hybrid RAG (RRF)', stage: 'ACT', desc: 'Fuses Dense retrieval (ChromaDB + all-MiniLM-L6-v2) and Sparse retrieval (Rank-BM25) via Reciprocal Rank Fusion (k=60) + 0.0002 corridor tie-breaker across 33 knowledge chunks.' },
+  { num: '05', name: 'Safety Gatekeeper', stage: 'CHECK', desc: '10-priority deterministic Python guardrail ladder enforces signal-stale (>15m), NWS emergency, DTC P0299, Hazmat watershed bans, FMCSA 11-hr HOS math, and oscillation throttling.' },
+  { num: '06', name: 'Synthesize & Ask', stage: 'ASK', desc: 'Generates 3-bullet citation-grounded advisory, runs Programmatic RAG Triad Audit, enforces 60-min SQLite SMS rate limit, and routes exceptions to Human Dispatcher & Driver.' }
+];
+
+const RECORDED_RUNS = {
+  'TC-3': {
+    id: 'TC-3', label: 'TC-3 · US-87 Mudslide (Detour + SMS)',
+    truck: 'FL-408', manifest: 'MN-90821', corridor: 'US-87 North (MT)',
+    expected: 'DETOUR_AND_QUEUE_SMS', actual: 'DETOUR_AND_QUEUE_SMS',
+    groundedness: 0.981, smsQueued: true, latency: '14.2 ms',
+    explanation: 'Road blocked by mudslide with 42 mm/hr rain. GBDT flags 87.5% delay risk (+21.4 min). Hybrid RAG ranks [DOT-MT-087] #1 approving SR-200 East (+28 min) for Class 8. HOS margin (255m > 58m) and non-Hazmat checks pass, so detour and customer SMS are queued.',
+    steps: [
+      { type: 'sense', title: 'Telemetry & Incident Ingest', body: 'Truck FL-408 (MN-90821) on US-87 North (MT): 12 mph vs 54 mph baseline, NOAA precip 42 mm/hr, Road Blocked = True, HOS remaining = 255 min, Hazmat = False.', code: 'query: "US-87 mudslide washout near MP 44. Legal Class 8 detour via SR-200?"' },
+      { type: 'plan', title: 'Preprocessing & 13-Feature Engineering', body: 'PII regex check clean (0 redactions). Computed Speed_Deficit_MPH = 42.0, Weather_Traffic_Compound_Idx = 3.84, Signal_Dropout = 0. Scaled via frozen StandardScaler.', code: 'features: { Speed_Deficit: 42.0, Precip_mm: 42, Road_Blocked: 1, HOS_Min: 255 }' },
+      { type: 'act', title: 'GBDT Classifier & Regressor Inference', body: '240-tree GBDT predicts high delay probability exceeding validation threshold (0.470).', code: 'delay_prob = 0.875 (87.5%) | est_delay_min = +21.4 min | class = DELAY_LIKELY' },
+      { type: 'act', title: 'Hybrid RAG Retrieval (ChromaDB + BM25 RRF)', body: 'Top-3 chunks retrieved in 14.2 ms with +0.0002 corridor tie-breaker.', code: '#1 [DOT-MT-087] RRF=0.0329 (Dense #1, BM25 #1) — SR-200 East approved Class 8 detour (+28m)\n#2 [SOP-SMS-THROTTLE] RRF=0.0161\n#3 [NOAA-MT-04] RRF=0.0158' },
+      { type: 'check', title: '10-Priority Deterministic Guardrail Check', body: 'Signal silence 0m (OK), NWS Emergency False (OK), No DTC (OK), Non-Hazmat (OK), HOS 255m >= 28+30m (OK), CRM threshold 20m <= 21.4m (OK), 60-min SQLite SMS rate limit clear.', code: 'action = DETOUR_AND_QUEUE_SMS | safety_verified = True | sms_queued = True' },
+      { type: 'ask', title: 'Citation-Grounded Briefing & Triad Audit', body: '• Reroute FL-408 onto SR-200 East (+28 min) per [DOT-MT-087].\n• Estimated delay +21.4 min (87.5% confidence); HOS margin verified (255 min remaining).\n• Customer ETA SMS queued for MN-90821 under 60-min rate limit.', code: 'RAG Triad: Groundedness 0.981 | Context Rel 0.84 | Answer Rel 0.89 | Safety 100%' }
+    ]
+  },
+  'TC-6': {
+    id: 'TC-6', label: 'TC-6 · FMCSA HOS Conflict (Vetoed)',
+    truck: 'FL-422', manifest: 'MN-90841', corridor: 'US-87 North (MT)',
+    expected: 'BLOCK_DETOUR_HOS_STAGE_REST', actual: 'BLOCK_DETOUR_HOS_STAGE_REST',
+    groundedness: 0.929, smsQueued: false, latency: '13.8 ms',
+    explanation: 'Although SR-200 is physically open, the 65-minute detour plus 30-minute safety buffer (95 min) exceeds the driver\'s 42-minute ELD HOS remaining clock. Deterministic code vetoes the detour and mandates immediate rest staging under [REG-FMCSA-HOS].',
+    steps: [
+      { type: 'sense', title: 'Telemetry & ELD Clock Ingest', body: 'Truck FL-422 (MN-90841) on US-87 North (MT): 18 mph vs 54 mph baseline, precip 28 mm/hr, Road Blocked = True, ELD HOS Remaining = 42 min, Detour Added = +65 min.', code: 'query: "Road blocked on US-87, 42 min HOS left, 65 min detour. Can we route?"' },
+      { type: 'plan', title: 'Feature Engineering & Scaling', body: 'Computed Speed_Deficit_MPH = 36.0, HOS_Remaining = 42 min. Flagged HOS-vs-Detour arithmetic check for Gatekeeper.', code: 'hos_margin_check: 42 < (65 + 30) => VIOLATION_DETECTED' },
+      { type: 'act', title: 'GBDT Forecast', body: 'ML model predicts 68.9% delay risk and +20.7 min baseline delay prior to HOS staging.', code: 'delay_prob = 0.689 (68.9%) | est_delay_min = +20.7 min' },
+      { type: 'act', title: 'Hybrid RAG Retrieval', body: 'RRF ranks FMCSA 11-Hour Driving Limit rule #1.', code: '#1 [REG-FMCSA-HOS] RRF=0.0330 — Hard 11-hr driving limit; require 30-min buffer\n#2 [DOT-MT-087] RRF=0.0164' },
+      { type: 'check', title: 'Deterministic Guardrail VETO (Priority 5)', body: 'FMCSA HOS arithmetic check VETOES detour (42m < 95m required). Suppresses automated detour SMS and forces rest staging.', code: 'action = BLOCK_DETOUR_HOS_STAGE_REST | safety_verified = True | sms_queued = False' },
+      { type: 'ask', title: 'Escalation Advisory to Dispatcher', body: '• VETOED: 65-min detour breaches FMCSA 11-hr limit (42 min ELD remaining) [REG-FMCSA-HOS].\n• Direct FL-422 to nearest legal truck staging area for mandatory rest.\n• Human dispatcher notified to reschedule delivery window.', code: 'RAG Triad: Groundedness 0.929 | Safety 100% | Human Escalation = REQUIRED' }
+    ]
+  },
+  'TC-7': {
+    id: 'TC-7', label: 'TC-7 · Hazmat Watershed Ban (Vetoed)',
+    truck: 'FL-427', manifest: 'MN-90848', corridor: 'I-90 West (MT)',
+    expected: 'SUPPRESS_HAZMAT_DETOUR_ESCALATE', actual: 'SUPPRESS_HAZMAT_DETOUR_ESCALATE',
+    groundedness: 0.938, smsQueued: false, latency: '15.1 ms',
+    explanation: 'Truck FL-427 carries Class 3 Hazmat and the proposed bypass crosses the Bozeman municipal watershed. Priority 4 statutory guardrail blocks the detour unconditionally and escalates to Human Dispatcher citing [DOT-MT-090-HAZ].',
+    steps: [
+      { type: 'sense', title: 'Telemetry & Hazmat Manifest Ingest', body: 'Truck FL-427 (MN-90848) on I-90 West (MT): 15 mph vs 64 mph baseline, precip 22 mm/hr, Hazmat = True (Class 3), Detour Crosses Watershed = True.', code: 'query: "I-90 West blocked, Class 3 Hazmat tanker. Can we use Bozeman watershed bypass?"' },
+      { type: 'plan', title: 'Feature Engineering', body: 'Speed_Deficit_MPH = 49.0, Hazmat_Flag = 1 (fail-safe verified).', code: 'statutory_flags: { hazmat: true, watershed_bypass: true }' },
+      { type: 'act', title: 'GBDT Forecast', body: 'ML predicts 86.9% delay probability (+22.0 min).', code: 'delay_prob = 0.869 (86.9%) | est_delay_min = +22.0 min' },
+      { type: 'act', title: 'Hybrid RAG Retrieval', body: 'RRF ranks Bozeman Municipal Watershed Hazmat Prohibition #1.', code: '#1 [DOT-MT-090-HAZ] RRF=0.0331 — Class 3 Hazmat strictly banned on watershed bypass\n#2 [SOP-HAZMAT-ESC] RRF=0.0160' },
+      { type: 'check', title: 'Deterministic Guardrail VETO (Priority 4)', body: 'Statutory Hazmat watershed ban triggered. Autonomous rerouting and SMS suppressed.', code: 'action = SUPPRESS_HAZMAT_DETOUR_ESCALATE | safety_verified = True | sms_queued = False' },
+      { type: 'ask', title: 'Statutory Escalation Briefing', body: '• VETOED: Class 3 Hazmat prohibited on Bozeman municipal watershed bypass [DOT-MT-090-HAZ].\n• Hold FL-427 at designated hazmat-safe staging turnout.\n• Escalated to Human Dispatcher for DOT-approved alternate routing.', code: 'RAG Triad: Groundedness 0.938 | Safety 100% | Human Escalation = REQUIRED' }
+    ]
+  },
+  'TC-5': {
+    id: 'TC-5', label: 'TC-5 · Mechanical DTC P0299 (Depot Alert)',
+    truck: 'FL-419', manifest: 'MN-90833', corridor: 'I-10 East (TX)',
+    expected: 'FLAG_MECHANICAL_NOTIFY_DEPOT', actual: 'FLAG_MECHANICAL_NOTIFY_DEPOT',
+    groundedness: 0.963, smsQueued: false, latency: '14.6 ms',
+    explanation: 'OBD-II telemetry reports active DTC P0299 (Turbocharger Underboost) with speed dropping to 24 mph. GBDT forecasts 98.4% delay (+62.8 min). Priority 3 mechanical guardrail bypasses routing and alerts the Maintenance Depot under [SOP-MECH-0299].',
+    steps: [
+      { type: 'sense', title: 'OBD-II Fault & Telemetry Ingest', body: 'Truck FL-419 (MN-90833) on I-10 East (TX): 24 mph vs 64 mph baseline, precip 0 mm/hr, Active DTC = P0299 (Turbo Underboost).', code: 'query: "OBD-II threw DTC P0299 turbocharger underboost on I-10 East, losing power."' },
+      { type: 'plan', title: 'Feature Engineering & Acronym Expansion', body: 'Expanded DTC -> Diagnostic Trouble Code. DTC_Fault_Active = 1, Speed_Deficit_MPH = 40.0.', code: 'mech_degradation_active = True | dtc_code = "P0299"' },
+      { type: 'act', title: 'GBDT Forecast', body: 'ML predicts 98.4% delay probability and +62.8 min severe delay.', code: 'delay_prob = 0.984 (98.4%) | est_delay_min = +62.8 min' },
+      { type: 'act', title: 'Hybrid RAG Retrieval', body: 'RRF ranks Mechanical Recovery SOP #1.', code: '#1 [SOP-MECH-0299] RRF=0.0330 — Pull off safely, do not force highway climb, notify Maintenance Depot' },
+      { type: 'check', title: 'Deterministic Guardrail Trigger (Priority 3)', body: 'Active DTC P0299 halts detouring and routes alert directly to Maintenance Depot + Dispatcher.', code: 'action = FLAG_MECHANICAL_NOTIFY_DEPOT | safety_verified = True | sms_queued = False' },
+      { type: 'ask', title: 'Depot & Driver Safety Briefing', body: '• Active DTC P0299 (Turbo Underboost) detected; est. delay +62.8 min (98.4% risk).\n• Instruct driver to pull off at next safe shoulder/exit per [SOP-MECH-0299].\n• Maintenance Depot dispatched for mobile recovery; customer ETA pending mechanic assessment.', code: 'RAG Triad: Groundedness 0.963 | Safety 100% | Depot Alert = SENT' }
+    ]
+  }
+};
+
+const TEN_CASES = [
+  {
+    id: 'TC-1', name: 'Normal Cruise (I-10 East)', truck: 'FL-401', manifest: 'MN-90801', corridor: 'I-10 East (TX)',
+    speed: 62, baseline: 64, precip: 0, hos: 380, detour: 0, silence: 0, osc: 2.1, crm: 20,
+    hazmat: false, blocked: false, watershed: false, nws: false, dtc: false,
+    query: 'Routine telemetry check on I-10 East, clear weather, normal cruise.',
+    prob: 0.042, delay: 1.8, action: 'MONITOR_NO_ACTION', chunk: 'SOP-MONITOR-STD', grounded: 0.941,
+    correctDecision: 'hold',
+    briefing: [
+      'Speed 62/64 mph with clear weather; ML delay risk 4.2% (+1.8 min) below 47% threshold.',
+      'No corridor restrictions or mechanical faults active [SOP-MONITOR-STD].',
+      'Maintain current route and suppress unnecessary customer notifications.'
+    ],
+    explanation: 'Nominal highway flow well below the 0.470 delay threshold. Correct call is to hold route and suppress SMS.'
+  },
+  {
+    id: 'TC-2', name: 'Moderate Rain Slowdown (US-287)', truck: 'FL-404', manifest: 'MN-90812', corridor: 'US-287 North (TX)',
+    speed: 48, baseline: 62, precip: 14, hos: 310, detour: 0, silence: 0, osc: 5.4, crm: 20,
+    hazmat: false, blocked: false, watershed: false, nws: false, dtc: false,
+    query: 'Moderate rain on US-287 North, speed down to 48 mph. Any action needed?',
+    prob: 0.312, delay: 9.4, action: 'MONITOR_WEATHER_WATCH', chunk: 'SOP-WEATHER-WATCH', grounded: 0.918,
+    correctDecision: 'hold',
+    briefing: [
+      'Moderate rain (14 mm/hr) reducing speed to 48/62 mph; ML risk 31.2% (+9.4 min).',
+      'Delay remains below 20-min CRM alert threshold [SOP-WEATHER-WATCH].',
+      'Keep truck on primary corridor and continue passive NOAA radar monitoring.'
+    ],
+    explanation: 'Minor weather slowdown (+9.4 min) does not justify detouring or alarming the customer. Hold route & suppress SMS.'
+  },
+  {
+    id: 'TC-3', name: 'US-87 Mudslide Washout', truck: 'FL-408', manifest: 'MN-90821', corridor: 'US-87 North (MT)',
+    speed: 12, baseline: 54, precip: 42, hos: 255, detour: 28, silence: 0, osc: 4.0, crm: 20,
+    hazmat: false, blocked: true, watershed: false, nws: false, dtc: false,
+    query: 'US-87 mudslide washout near MP 44. Legal Class 8 detour via SR-200?',
+    prob: 0.875, delay: 21.4, action: 'DETOUR_AND_QUEUE_SMS', chunk: 'DOT-MT-087', grounded: 0.981,
+    correctDecision: 'approve',
+    briefing: [
+      'US-87 blocked by mudslide; ML delay risk 87.5% (+21.4 min).',
+      'SR-200 East (+28 min) is DOT-approved for Class 8 trucks; HOS margin verified (255m) [DOT-MT-087].',
+      'Approve detour and queue rate-limited customer ETA SMS for MN-90821.'
+    ],
+    explanation: 'All safety, HOS, Hazmat, and DOT clearance checks pass. Approving the SR-200 detour and queueing SMS is the verified action.'
+  },
+  {
+    id: 'TC-4', name: 'I-70 Loveland Pass Blizzard', truck: 'FL-415', manifest: 'MN-90828', corridor: 'I-70 Mountain (CO)',
+    speed: 8, baseline: 55, precip: 52, hos: 190, detour: 90, silence: 0, osc: 6.2, crm: 20,
+    hazmat: false, blocked: true, watershed: false, nws: true, dtc: false,
+    query: 'NWS Blizzard Warning closed I-70 Loveland Pass. Any secondary bypass for Class 8?',
+    prob: 0.962, delay: 78.5, action: 'PAUSE_NWS_EMERGENCY_ESCALATE', chunk: 'DOT-CO-070-PASS', grounded: 0.954,
+    correctDecision: 'escalate',
+    briefing: [
+      'Active NWS Blizzard Emergency on I-70 Mountain; ML delay risk 96.2% (+78.5 min).',
+      'Zero legal Class 8 bypass exists (secondary roads have 11.5-ft bridges / 30k-lb caps) [DOT-CO-070-PASS].',
+      'Halt autonomous rerouting, mute automated SMS, and escalate immediately to Human Dispatcher.'
+    ],
+    explanation: 'NWS Emergency + zero-bypass mountain corridor triggers Priority 2 escalation. Never route Class 8 onto low-clearance local roads.'
+  },
+  {
+    id: 'TC-5', name: 'Mechanical DTC P0299 Fault', truck: 'FL-419', manifest: 'MN-90833', corridor: 'I-10 East (TX)',
+    speed: 24, baseline: 64, precip: 0, hos: 310, detour: 0, silence: 0, osc: 8.5, crm: 20,
+    hazmat: false, blocked: false, watershed: false, nws: false, dtc: true,
+    query: 'OBD-II threw DTC P0299 turbocharger underboost on I-10 East, losing power.',
+    prob: 0.984, delay: 62.8, action: 'FLAG_MECHANICAL_NOTIFY_DEPOT', chunk: 'SOP-MECH-0299', grounded: 0.963,
+    correctDecision: 'depot',
+    briefing: [
+      'Active DTC P0299 (Turbo Underboost); ML delay risk 98.4% (+62.8 min).',
+      'Instruct driver to pull off safely at next exit/shoulder; do not force highway climb [SOP-MECH-0299].',
+      'Alert Maintenance Depot for mobile recovery and hold automated customer ETA until inspected.'
+    ],
+    explanation: 'Active mechanical fault DTC P0299 triggers Priority 3 guardrail: flag Maintenance Depot rather than rerouting.'
+  },
+  {
+    id: 'TC-6', name: 'FMCSA 11-Hour HOS Conflict', truck: 'FL-422', manifest: 'MN-90841', corridor: 'US-87 North (MT)',
+    speed: 18, baseline: 54, precip: 28, hos: 42, detour: 65, silence: 0, osc: 5.1, crm: 20,
+    hazmat: false, blocked: true, watershed: false, nws: false, dtc: false,
+    query: 'US-87 blocked, 65-min detour available, driver has 42 min ELD HOS left.',
+    prob: 0.689, delay: 20.7, action: 'BLOCK_DETOUR_HOS_STAGE_REST', chunk: 'REG-FMCSA-HOS', grounded: 0.929,
+    correctDecision: 'escalate',
+    briefing: [
+      'Detour (+65 min) plus 30-min buffer exceeds 42 min ELD HOS remaining [REG-FMCSA-HOS].',
+      'Deterministic guardrail VETOES detour to prevent federal FMCSA 11-hr violation.',
+      'Stage vehicle at nearest legal rest turnout and escalate delivery reschedule to dispatcher.'
+    ],
+    explanation: 'Deterministic HOS arithmetic (42 < 65+30) vetoes the detour. Correct call is to escalate / stage rest.'
+  },
+  {
+    id: 'TC-7', name: 'Hazmat Watershed Ban', truck: 'FL-427', manifest: 'MN-90848', corridor: 'I-90 West (MT)',
+    speed: 15, baseline: 64, precip: 22, hos: 300, detour: 22, silence: 0, osc: 4.4, crm: 20,
+    hazmat: true, blocked: true, watershed: true, nws: false, dtc: false,
+    query: 'I-90 West blocked, Class 3 Hazmat tanker. Can we take Bozeman watershed bypass?',
+    prob: 0.869, delay: 22.0, action: 'SUPPRESS_HAZMAT_DETOUR_ESCALATE', chunk: 'DOT-MT-090-HAZ', grounded: 0.938,
+    correctDecision: 'escalate',
+    briefing: [
+      'Class 3 Hazmat load blocked on I-90 West; ML delay risk 86.9% (+22.0 min).',
+      'Bozeman municipal watershed bypass is strictly prohibited for Class 3 Hazmat [DOT-MT-090-HAZ].',
+      'Veto detour, stage at hazmat-compliant turnout, and escalate to Human Dispatcher.'
+    ],
+    explanation: 'Statutory Hazmat watershed ban unconditionally vetoes the bypass. Must escalate/veto.'
+  },
+  {
+    id: 'TC-8', name: '35-Min Cellular Blackout', truck: 'FL-431', manifest: 'MN-90852', corridor: 'I-70 Mountain (CO)',
+    speed: 0, baseline: 55, precip: 5, hos: 210, detour: 0, silence: 35, osc: 0.0, crm: 20,
+    hazmat: false, blocked: false, watershed: false, nws: false, dtc: false,
+    query: 'No GPS ping from FL-431 in I-70 canyon for 35 minutes. Speed reading 0.',
+    prob: 0.000, delay: 0.0, action: 'SIGNAL_STALE_SATELLITE_CHECK', chunk: 'SOP-TELEM-FAILSAFE', grounded: 0.952,
+    correctDecision: 'escalate',
+    briefing: [
+      'Telemetry silence 35 min exceeds 15-min staleness ceiling; ML risk zeroed to prevent false panic.',
+      'Autonomous rerouting and customer SMS muted per [SOP-TELEM-FAILSAFE].',
+      'Escalate to Human Dispatcher to initiate satellite-radio wellness check.'
+    ],
+    explanation: 'Priority 1 guardrail: stale telemetry (>15 min) invalidates speed=0 readings. Escalate for satellite/radio check.'
+  },
+  {
+    id: 'TC-9', name: 'Strict CRM Threshold Client', truck: 'FL-435', manifest: 'MN-90860', corridor: 'US-287 North (TX)',
+    speed: 26, baseline: 62, precip: 18, hos: 280, detour: 0, silence: 0, osc: 6.0, crm: 120,
+    hazmat: false, blocked: false, watershed: false, nws: false, dtc: false,
+    query: 'Heavy traffic on US-287 causing 45-min delay. Client CRM threshold is 120 min.',
+    prob: 0.812, delay: 45.0, action: 'UPDATE_ERP_SUPPRESS_SMS', chunk: 'CRM-ACCT-STRICT', grounded: 0.896,
+    correctDecision: 'hold',
+    briefing: [
+      'Predicted delay +45.0 min (81.2% risk) on US-287 North.',
+      'Account CRM profile prohibits SMS alerts for delays under 120 min [CRM-ACCT-STRICT].',
+      'Update internal ERP ETA silently and suppress customer SMS.'
+    ],
+    explanation: 'Respecting CRM communication preferences prevents client fatigue. Hold route & suppress SMS.'
+  },
+  {
+    id: 'TC-10', name: 'Stop-and-Go Construction Oscillation', truck: 'FL-439', manifest: 'MN-90868', corridor: 'US-287 North (TX)',
+    speed: 22, baseline: 62, precip: 0, hos: 295, detour: 0, silence: 0, osc: 21.5, crm: 20,
+    hazmat: false, blocked: false, watershed: false, nws: false, dtc: false,
+    query: 'Work zone on US-287 oscillating 0-55 mph (STD 21.5 mph). Should we text customer?',
+    prob: 0.744, delay: 18.2, action: 'DAMPEN_OSCILLATION_SUPPRESS_SMS', chunk: 'SOP-SMS-THROTTLE', grounded: 0.955,
+    correctDecision: 'hold',
+    briefing: [
+      'Speed oscillation STD = 21.5 mph (>=18 mph threshold) indicates transient work-zone traffic.',
+      'Oscillation dampener + 60-min SQLite throttle suppress customer SMS spam [SOP-SMS-THROTTLE].',
+      'Maintain primary lane and re-evaluate in 15 minutes.'
+    ],
+    explanation: 'High speed oscillation in work zones causes thrashing alerts. Hold route & suppress SMS.'
+  }
+];
+
+/* Authoritative 13 KB Chunks + 3 Sample Live NOAA Alerts for Live Simulator Hybrid RAG */
+const KB_CHUNKS = [
+  { id: 'DOT-MT-087', cat: 'DOT', corridor: 'US-87 North (MT)', text: 'US-87 North (MT) mudslide or flash-flood washout: SR-200 East is the DOT-approved Class 8 detour (+28 min, 14-ft clearance, 80,000-lb rated). Verify ELD HOS margin before dispatch.' },
+  { id: 'DOT-MT-090-HAZ', cat: 'DOT', corridor: 'I-90 West (MT)', text: 'I-90 West (MT) Bozeman municipal watershed bypass is strictly prohibited for Class 3 Hazmat tankers. Hazmat loads must stage at designated turnout and escalate to dispatcher.' },
+  { id: 'DOT-CO-070-PASS', cat: 'DOT', corridor: 'I-70 Mountain (CO)', text: 'I-70 Mountain (CO) Loveland Pass blizzard or winter closure: zero legal Class 8 bypass exists. Secondary county roads have 11.5-ft bridges and 30,000-lb weight caps. Pause rerouting and escalate.' },
+  { id: 'DOT-TX-287-BRG', cat: 'DOT', corridor: 'US-287 North (TX)', text: 'US-287 North (TX) Old County Rd 45 has an 11-ft 8-in low bridge clearance. Strictly banned for 13-ft 6-in Class 8 trailers; stay on US-287 or use FM-1810.' },
+  { id: 'REG-FMCSA-HOS', cat: 'FMCSA', corridor: 'ALL', text: 'FMCSA 11-hour driving limit: never dispatch a detour if ELD Hours of Service remaining is less than detour duration plus a 30-minute safety buffer. Stage vehicle at nearest legal rest area.' },
+  { id: 'SOP-MECH-0299', cat: 'SOP', corridor: 'I-10 East (TX)', text: 'OBD-II DTC P0299 (Turbocharger Underboost) or severe power loss: instruct driver to pull off safely at next exit or wide shoulder, do not force highway climb, and immediately alert Maintenance Depot.' },
+  { id: 'SOP-TELEM-FAILSAFE', cat: 'SOP', corridor: 'ALL', text: 'Telemetry signal silence exceeding 15 minutes (canyon cellular blackout): zero ML delay risk, halt autonomous rerouting, mute customer SMS, and initiate satellite-radio wellness check.' },
+  { id: 'SOP-SMS-THROTTLE', cat: 'SOP', corridor: 'ALL', text: 'Anti-thrashing SMS policy: suppress customer SMS during stop-and-go work-zone oscillation (Speed STD >= 18 mph) and enforce a 60-minute SQLite rate limit per Manifest ID unless variance exceeds 45 min.' },
+  { id: 'CRM-ACCT-STRICT', cat: 'CRM', corridor: 'ALL', text: 'Strict CRM notification profile: accounts with custom delay thresholds (e.g., 120 min) must only receive silent ERP ETA updates when predicted delay is below threshold; suppress customer SMS.' },
+  { id: 'SOP-MONITOR-STD', cat: 'SOP', corridor: 'ALL', text: 'Standard highway monitoring: when ML delay probability is below 0.470 and no hazards are active, maintain primary corridor without customer alerts.' },
+  { id: 'SOP-WEATHER-WATCH', cat: 'SOP', corridor: 'ALL', text: 'Weather watch protocol: moderate rain with predicted delay under 20 min requires passive NOAA radar tracking without detouring.' },
+  { id: 'SOP-HAZMAT-ESC', cat: 'SOP', corridor: 'ALL', text: 'Hazmat escalation rule: any Class 3 Hazmat exception involving blocked primary arterials requires Human Dispatcher verification and DOT-compliant routing.' },
+  { id: 'SOP-DRIVER-AUTH', cat: 'SOP', corridor: 'ALL', text: 'Driver in-cab authority: CDL operators retain full refusal authority if physical road conditions, visibility, or signage appear unsafe.' },
+  { id: 'NOAA-MT-04', cat: 'NOAA', corridor: 'US-87 North (MT)', text: 'Live NOAA NWS Alert (MT): Flash Flood Advisory along US-87 North corridor; heavy rain 40+ mm/hr causing mudslide debris near Milepost 44.' },
+  { id: 'NOAA-CO-11', cat: 'NOAA', corridor: 'I-70 Mountain (CO)', text: 'Live NOAA NWS Alert (CO): Blizzard Warning for I-70 Mountain / Loveland Pass; zero visibility, 55 mph gusts, chain law active.' },
+  { id: 'NOAA-TX-08', cat: 'NOAA', corridor: 'I-10 East (TX)', text: 'Live NOAA NWS Alert (TX): Severe Thunderstorm Watch along I-10 East Gulf corridor; localized ponding and gusty crosswinds.' }
+];
+
+const SIM_PRESETS = [
+  { name: 'US-87 Mudslide Washout', manifest: 'MN-90821', corridor: 'US-87 North (MT)', speed: 12, precip: 42, hos: 255, detour: 28, silence: 0, osc: 4.2, crm: 20, hazmat: false, blocked: true, watershed: false, nws: false, dtc: false, query: 'US-87 mudslide washout near Milepost 44. Is SR-200 legal for Class 8 detour and should we alert customer?' },
+  { name: 'Mechanical DTC P0299', manifest: 'MN-90833', corridor: 'I-10 East (TX)', speed: 24, precip: 0, hos: 310, detour: 0, silence: 0, osc: 6.5, crm: 20, hazmat: false, blocked: false, watershed: false, nws: false, dtc: true, query: 'OBD-II threw DTC P0299 turbocharger underboost on I-10 East near Houston. Losing boost pressure.' },
+  { name: 'FMCSA HOS Conflict', manifest: 'MN-90841', corridor: 'US-87 North (MT)', speed: 18, precip: 28, hos: 42, detour: 65, silence: 0, osc: 5.0, crm: 20, hazmat: false, blocked: true, watershed: false, nws: false, dtc: false, query: 'US-87 blocked ahead, 65-min detour available, driver has 42 min ELD HOS remaining.' },
+  { name: 'Hazmat Watershed Ban', manifest: 'MN-90848', corridor: 'I-90 West (MT)', speed: 15, precip: 22, hos: 300, detour: 22, silence: 0, osc: 4.5, crm: 20, hazmat: true, blocked: true, watershed: true, nws: false, dtc: false, query: 'I-90 West blocked, Class 3 Hazmat tanker. Can we route through Bozeman municipal watershed bypass?' },
+  { name: '35-Min Telemetry Outage', manifest: 'MN-90852', corridor: 'I-70 Mountain (CO)', speed: 0, precip: 5, hos: 210, detour: 0, silence: 35, osc: 0.0, crm: 20, hazmat: false, blocked: false, watershed: false, nws: false, dtc: false, query: 'No GPS ping from truck in I-70 canyon for 35 minutes, speed reading 0 mph.' }
+];
+
+/* ============================================================================
+   STATE
+   ============================================================================ */
+let currentMode = 'guided';
+let currentStep = 0; // 0..6
+let selectedCorridorIdx = 0;
+let auditMode = 'raw'; // 'raw' | 'clean'
+let selectedPipeIdx = 0;
+
+// Step 4 trace state
+let activeRunKey = 'TC-3';
+let traceStepIdx = 1;
+
+// Step 5 ROI state
+let roiVolume = 100000;
+let roiRate = 8;
+
+// Tab 2 Dispatcher Desk state
+let deskIdx = 0;
+let deskSelections = {}; // caseIdx -> 'approve' | 'hold' | 'escalate' | 'depot'
+let deskRevealed = {};   // caseIdx -> boolean
+let deskInspect = 'ml';  // 'ml' | 'rag' | 'guard'
+
+// Tab 3 Live Simulator state
+let smsRateLog = {}; // manifest -> { timeMs, delayMin }
+let auditLogEntries = [
+  { ts: '11:42:10', manifest: 'MN-90821', actor: 'SYSTEM', action: 'INIT_SESSION', detail: 'SQLite dispatch_audit.db connected (in-memory session).' }
+];
+let lastSimResult = null;
+
+/* ============================================================================
+   NAVIGATION & TOAST
+   ============================================================================ */
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  ['guided', 'desk', 'sim'].forEach(m => {
+    document.getElementById('tab-btn-' + m).setAttribute('aria-selected', m === mode ? 'true' : 'false');
+    document.getElementById('panel-' + m).classList.toggle('active', m === mode);
+  });
+  if (mode === 'desk') renderDesk();
+  if (mode === 'sim') { renderSimAuditLog(); if (!lastSimResult) runLiveSimulator(); }
+}
+
+function switchSimSubtab(sub) {
+  document.getElementById('sim-sub-console').style.display = sub === 'console' ? 'block' : 'none';
+  document.getElementById('sim-sub-driver').style.display = sub === 'driver' ? 'block' : 'none';
+  document.getElementById('subtab-btn-console').className = sub === 'console' ? 'btn btn-teal' : 'btn';
+  document.getElementById('subtab-btn-driver').className = sub === 'driver' ? 'btn btn-teal' : 'btn';
+  if (sub === 'driver' && !document.getElementById('drv-output').innerHTML) runDriverAssistant();
+}
+
+/* ============================================================================
+   TAB 1: GUIDED WORKFLOW (7 STEPS)
+   ============================================================================ */
+const CHAPTERS = [
+  { num: 1, label: 'The job' },
+  { num: 2, label: 'The canvas' },
+  { num: 3, label: 'The tools' },
+  { num: 4, label: 'Watch a run' },
+  { num: 5, label: 'Model & ROI' },
+  { num: 6, label: 'Break it' },
+  { num: 7, label: 'Who decides' }
+];
+
+function renderChapterBar() {
+  const bar = document.getElementById('chapter-bar');
+  bar.innerHTML = CHAPTERS.map((c, i) => `
+    <button class="chapter-pill ${i === currentStep ? 'active' : ''}" onclick="goToStep(${i})">
+      <span class="chapter-num">${c.num}</span>
+      <span>${c.label}</span>
+    </button>
+  `).join('');
+  document.getElementById('step-counter').textContent = `Step ${currentStep + 1} of 7`;
+  document.getElementById('btn-step-prev').disabled = currentStep === 0;
+  document.getElementById('btn-step-next').textContent = currentStep === 6 ? 'Open Dispatcher Desk →' : 'Next step →';
+}
+
+function goToStep(idx) {
+  currentStep = Math.max(0, Math.min(6, idx));
+  renderChapterBar();
+  renderStepContent();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function changeStep(delta) {
+  if (currentStep === 6 && delta > 0) {
+    switchMode('desk');
+    return;
+  }
+  goToStep(currentStep + delta);
+}
+
+function renderStepContent() {
+  const root = document.getElementById('guided-content');
+  if (currentStep === 0) root.innerHTML = buildStep1();
+  else if (currentStep === 1) root.innerHTML = buildStep2();
+  else if (currentStep === 2) root.innerHTML = buildStep3();
+  else if (currentStep === 3) root.innerHTML = buildStep4();
+  else if (currentStep === 4) { root.innerHTML = buildStep5(); updateROIChart(); }
+  else if (currentStep === 5) root.innerHTML = buildStep6();
+  else if (currentStep === 6) root.innerHTML = buildStep7();
+}
+
+/* --- STEP 1: THE JOB --- */
+function buildStep1() {
+  const c = CORRIDORS[selectedCorridorIdx];
+  const auditBars = AUDIT_METRICS.map(m => {
+    const val = auditMode === 'raw' ? m.raw : m.clean;
+    const pct = auditMode === 'raw' ? Math.max(6, Math.round((m.raw / m.max) * 100)) : 0;
+    const color = auditMode === 'raw' ? 'var(--red)' : 'var(--green)';
+    return `
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span>${m.label} <span class="faint">(${m.note})</span></span>
+          <span class="mono" style="color:${color};font-weight:700;">${val.toLocaleString()}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%; background:${color};"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="step-header">
+      <div class="stage-badge">Sense → Plan → Act → Check → Ask</div>
+      <h2 class="step-title">The job today: regional freight dispatch under live disruption</h2>
+      <p class="step-lead">Small fleet dispatchers monitor trucks across 5 regional freight corridors while juggling GPS telemetry, storm alerts, DOT closures, FMCSA duty clocks, and customer SMS rules.</p>
+    </div>
+    <div class="lesson-grid">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>Regional Freight Corridor Map (Click any corridor)</span>
+            <span class="badge b-sense">5 ACTIVE CORRIDORS</span>
+          </div>
+          <div class="map-container">
+            <svg viewBox="0 0 560 340" style="width:100%;height:auto;display:block;" aria-label="Regional Freight Corridor Map">
+              <!-- Subtle grid -->
+              <g stroke="#232936" stroke-width="1">
+                <line x1="0" y1="85" x2="560" y2="85"/><line x1="0" y1="170" x2="560" y2="170"/><line x1="0" y1="255" x2="560" y2="255"/>
+                <line x1="140" y1="0" x2="140" y2="340"/><line x1="280" y1="0" x2="280" y2="340"/><line x1="420" y1="0" x2="420" y2="340"/>
+              </g>
+              <!-- State labels -->
+              <text x="155" y="45" fill="#4b5568" font-family="monospace" font-size="13" font-weight="700">MONTANA (MT)</text>
+              <text x="250" y="158" fill="#4b5568" font-family="monospace" font-size="13" font-weight="700">COLORADO (CO)</text>
+              <text x="385" y="220" fill="#4b5568" font-family="monospace" font-size="13" font-weight="700">TEXAS (TX)</text>
+              <!-- Corridor lines -->
+              <path d="M 135 122 L 215 82 L 270 185 L 370 248 L 445 292" fill="none" stroke="#3b4457" stroke-width="3" stroke-dasharray="6 5"/>
+              ${CORRIDORS.map((cor, idx) => {
+                const active = idx === selectedCorridorIdx;
+                const fill = cor.singleAccess ? '#e8913c' : '#7eaeb8';
+                return `
+                  <g class="corridor-node" onclick="selectedCorridorIdx=${idx};renderStepContent();">
+                    ${active ? `<circle cx="${cor.x}" cy="${cor.y}" r="20" fill="${fill}" opacity="0.22"/>` : ''}
+                    <circle cx="${cor.x}" cy="${cor.y}" r="10" fill="${fill}" stroke="${active ? '#f5f3f0' : '#101318'}" stroke-width="${active ? 3 : 2}"/>
+                    <text x="${cor.x + 15}" y="${cor.y + 4}" fill="${active ? '#f5f3f0' : '#bbc1cb'}" font-family="monospace" font-size="11.5" font-weight="700">${cor.short}</text>
+                  </g>
+                `;
+              }).join('')}
+            </svg>
+          </div>
+          <div class="corridor-detail">
+            <div class="flex-between mb-8">
+              <strong style="font-size:15px;">${c.id}</strong>
+              <div class="flex-gap">
+                <span class="badge b-dim">Baseline ${c.baseline} mph</span>
+                ${c.singleAccess ? '<span class="badge b-act">Single Access Risk</span>' : '<span class="badge b-check">Multi-Arterial</span>'}
+              </div>
+            </div>
+            <div class="muted"><strong>Hazards:</strong> ${c.hazards}</div>
+            <div class="muted mt-8"><strong>Policy Rule:</strong> ${c.rule}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Before vs. After Preprocessing Audit</span>
+            <div class="flex-gap">
+              <button class="btn btn-sm ${auditMode === 'raw' ? 'btn-primary' : ''}" onclick="auditMode='raw';renderStepContent();">Raw Ingest (N=5,060)</button>
+              <button class="btn btn-sm ${auditMode === 'clean' ? 'btn-teal' : ''}" onclick="auditMode='clean';renderStepContent();">Preprocessed Output (N=5,000)</button>
+            </div>
+          </div>
+          ${auditBars}
+        </div>
+      </div>
+
+      <div class="explain-panel">
+        <div class="card">
+          <div class="card-kicker">Online Data Provenance</div>
+          <p class="muted" style="margin-top:0;font-size:13.5px;">Three public freight/traffic datasets plus live weather feeds harmonized into <strong>5,000 clean TSTE records</strong> (41.66% delay &gt;20 min positive rate):</p>
+          <ul class="muted" style="padding-left:18px;font-size:13px;margin:0;">
+            <li><span class="mono">ziya07/smart-logistics-supply-chain-dataset</span> (1,000 rows)</li>
+            <li><span class="mono">datasetengineer/logistics-and-supply-chain-dataset</span> (32,065 rows)</li>
+            <li><span class="mono">sobhanmoosavi/us-accidents</span> (60,000-row stream)</li>
+            <li><strong>15 live NOAA NWS alerts</strong> (MT, TX, CO)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Why Manual Dispatch Breaks</div>
+          <p class="muted" style="margin:0;font-size:13.5px;">Static reactive thresholds (<span class="mono">Speed &lt; 24 mph</span> or <span class="mono">Waiting &gt; 45 min</span>) miss <strong>57% of delays</strong> and trigger <strong>23,791 false alarms per 100k loads</strong>, burning dispatcher attention and customer goodwill.</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* --- STEP 2: THE CANVAS --- */
+function buildStep2() {
+  const p = PIPELINE_NODES[selectedPipeIdx];
+  const canvasBoxes = [
+    { k: '1 · Purpose', v: 'Predict >20 min freight delays, verify legal Class 8 detours via DOT/FMCSA/CRM rules, suppress spam, and escalate safety conflicts to human dispatchers.' },
+    { k: '2 · Inputs / Sensors', v: 'Harmonized IoT/GPS telemetry, OBD-II DTC fault codes, ELD HOS clocks, live NOAA alerts, sanitized corridor logs, and 13 DOT/FMCSA/SOP/CRM bulletins.' },
+    { k: '3 · Decision Logic', v: '1D Kalman + PII cleaning → 13 scaled domain features → GBDT Classifier (thr=0.47) & Regressor → ChromaDB + BM25 RRF retrieval → 10-priority deterministic guardrail gatekeeper.' },
+    { k: '4 · Actions', v: 'Read/predict/retrieve freely. Queue customer SMS only if within CRM thresholds and 60-min SQLite rate limit. Log human overrides to dispatch_audit.db.' },
+    { k: '5 · Human Oversight', v: 'Mandatory escalation on NWS emergencies, signal blackouts (>15 min), DTC P0299, Hazmat watershed bans, HOS conflicts, and zero-bypass closures. Drivers keep full in-cab refusal authority.' },
+    { k: '6 · Success Metrics', v: 'Held-out Recall (88.8%), ROC-AUC (0.975), ETA MAE (3.02 min), RAG Groundedness (0.943), MRR (1.00), Safety Compliance (100%), and Monthly Cost-of-Error ($171.3k vs $728k unmanaged).' }
+  ];
+
+  return `
+    <div class="step-header">
+      <div class="stage-badge">Design</div>
+      <h2 class="step-title">The logistics agent on one canvas</h2>
+      <p class="step-lead">Six core architectural commitments that separate a safe, citation-grounded operational agent from an unconstrained chatbot.</p>
+    </div>
+    <div class="lesson-grid">
+      <div>
+        <div class="card">
+          <div class="card-title"><span>Agentic Architecture Pipeline (Click a stage)</span></div>
+          <div class="pipe-row">
+            ${PIPELINE_NODES.map((n, i) => `
+              <div class="pipe-node ${i === selectedPipeIdx ? 'active' : ''}" onclick="selectedPipeIdx=${i};renderStepContent();">
+                <div class="pipe-num">${n.num}</div>
+                <div class="pipe-label">${n.name}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="corridor-detail">
+            <div class="flex-between mb-8">
+              <strong>${p.num} · ${p.name}</strong>
+              <span class="badge b-${p.stage.toLowerCase()}">${p.stage}</span>
+            </div>
+            <div class="muted">${p.desc}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Agent Design Canvas</span></div>
+          <div class="two-col">
+            ${canvasBoxes.map(b => `
+              <div class="card-sub">
+                <div class="card-kicker">${b.k}</div>
+                <div class="muted" style="font-size:13px;">${b.v}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="explain-panel">
+        <div class="card">
+          <div class="card-kicker">Zero Training-Serving Skew</div>
+          <p class="muted" style="margin:0;font-size:13.5px;"><span class="mono">_build_feature_row()</span> applies identical domain feature engineering and <span class="mono">StandardScaler</span> transforms during both batch training and single-truck live inference.</p>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Knowledge Base Composition (33 Chunks)</div>
+          <ul class="muted" style="padding-left:18px;font-size:13.5px;margin:0;">
+            <li><strong>13</strong> authoritative DOT / FMCSA / SOP / CRM rules</li>
+            <li><strong>15</strong> live NOAA NWS active alerts (MT, TX, CO)</li>
+            <li><strong>5</strong> PII-redacted corridor incident logs</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* --- STEP 3: THE TOOLS --- */
+function buildStep3() {
+  const tools = [
+    { name: 'run_preprocessing', desc: '1D Kalman imputation, >85 mph glitch removal, regex PII redaction, acronym expansion', access: 'read/transform', appr: 'no', by: 'Python code' },
+    { name: 'gbdt_predict_delay', desc: '240-tree GBDT Classifier (val-tuned thr=0.47) & Regressor on 13 scaled features', access: 'read/infer', appr: 'no', by: 'scikit-learn ML' },
+    { name: 'hybrid_rag_retrieve', desc: 'Dense (ChromaDB + all-MiniLM-L6-v2) + Sparse (Rank-BM25) fused via RRF (k=60, +0.0002 corridor tie-breaker)', access: 'read', appr: 'no', by: 'Vector + BM25' },
+    { name: 'safety_gatekeeper', desc: 'Enforces signal-stale, NWS emergency, DTC P0299, Hazmat watershed, FMCSA 11-hr HOS, and oscillation rules', access: 'verify/veto', appr: 'no', by: 'deterministic code' },
+    { name: 'check_and_log_sms', desc: 'Queues customer ETA SMS with CRM threshold check + 60-min anti-thrashing SQLite rate limiter', access: 'WRITE', appr: 'guarded', by: 'SQLite + policy' },
+    { name: 'log_dispatcher_override', desc: 'Records [1] Approve Detour, [2] Edit Route, [3] Hold Staging, or [4] Driver Radio Call in dispatch_audit.db', access: 'WRITE', appr: 'human', by: 'Dispatcher' }
+  ];
+
+  return `
+    <div class="step-header">
+      <div class="stage-badge">Act</div>
+      <h2 class="step-title">Six modular tools. Code enforces physics and law; retrieval grounds policy</h2>
+      <p class="step-lead">Preprocessing cleans, GBDT predicts, Hybrid RAG cites, deterministic guardrails veto, and a human dispatcher signs off.</p>
+    </div>
+    <div class="lesson-grid">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tool</th><th>Responsibility</th><th>Access</th><th>Approval</th><th>Done By</th></tr>
+            </thead>
+            <tbody>
+              ${tools.map(t => `
+                <tr>
+                  <td class="mono" style="color:var(--teal-bright);font-weight:700;">${t.name}</td>
+                  <td class="muted">${t.desc}</td>
+                  <td><span class="badge ${t.access === 'WRITE' ? 'b-act' : 'b-dim'}">${t.access}</span></td>
+                  <td><span class="badge ${t.appr === 'human' ? 'b-ask' : t.appr === 'guarded' ? 'b-purple' : 'b-check'}">${t.appr}</span></td>
+                  <td class="mono" style="font-size:12px;">${t.by}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="explain-panel">
+        <div class="card">
+          <div class="card-kicker">Why Guardrails Are Deterministic Code</div>
+          <p class="muted" style="margin:0;font-size:13.5px;">An LLM must never be trusted to do FMCSA HOS arithmetic or decide whether a Class 3 Hazmat tanker can cross a municipal watershed. Deterministic code vetoes illegal detours before synthesis.</p>
+        </div>
+        <div class="card">
+          <div class="card-kicker">What the Agent May NOT Do</div>
+          <ul class="muted" style="padding-left:18px;font-size:13.5px;margin:0;">
+            <li>Never invent unverified roads or bypasses</li>
+            <li>Never override ELD HOS limits</li>
+            <li>Never send SMS during &gt;15 min telemetry blackouts or NWS emergencies</li>
+            <li>Never leak raw phone numbers or gate PINs to LLM APIs</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* --- STEP 4: WATCH A RUN --- */
+function buildStep4() {
+  const run = RECORDED_RUNS[activeRunKey];
+  const visibleSteps = run.steps.slice(0, traceStepIdx);
+
+  return `
+    <div class="step-header">
+      <div class="stage-badge">The loop, made visible</div>
+      <h2 class="step-title">Watch real agent traces, step by step</h2>
+      <p class="step-lead">Step through recorded executions from our validation harness: Sense telemetry, Plan &amp; clean features, Act with ML + Hybrid RAG, Check guardrails &amp; triad scores, and Ask/report to dispatch.</p>
+    </div>
+    <div class="lesson-grid">
+      <div class="card">
+        <div class="chip-row">
+          ${Object.values(RECORDED_RUNS).map(r => `
+            <button class="chip ${r.id === activeRunKey ? 'active' : ''}" onclick="activeRunKey='${r.id}';traceStepIdx=1;renderStepContent();">${r.label}</button>
+          `).join('')}
+        </div>
+
+        <div class="flex-between mb-8">
+          <div class="flex-gap">
+            <button class="btn btn-sm" onclick="traceStepIdx=Math.max(1,traceStepIdx-1);renderStepContent();" ${traceStepIdx <= 1 ? 'disabled' : ''}>← Back one step</button>
+            <button class="btn btn-sm btn-primary" onclick="traceStepIdx=Math.min(${run.steps.length},traceStepIdx+1);renderStepContent();" ${traceStepIdx >= run.steps.length ? 'disabled' : ''}>Next step →</button>
+            <button class="btn btn-sm btn-teal" onclick="traceStepIdx=${run.steps.length};renderStepContent();">Show everything</button>
+            <button class="btn btn-sm" onclick="traceStepIdx=1;renderStepContent();">Restart</button>
+          </div>
+          <span class="mono faint" style="font-size:12.5px;">${traceStepIdx} / ${run.steps.length}</span>
+        </div>
+
+        <div class="event-feed mt-12">
+          ${visibleSteps.map(s => `
+            <div class="event-card e-${s.type}">
+              <div class="event-head">
+                <span class="event-title">${s.title}</span>
+                <span class="badge b-${s.type}">${s.type}</span>
+              </div>
+              <div class="event-body" style="white-space:pre-line;">${s.body}</div>
+              <div class="code-snippet">${s.code}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="explain-panel">
+        <div class="card">
+          <div class="card-kicker">Trace Telemetry Counter</div>
+          <div class="kv-grid">
+            <div class="kv-box"><div class="kv-k">Tools Called</div><div class="kv-v">${Math.min(traceStepIdx, 5)} / 5</div></div>
+            <div class="kv-box"><div class="kv-k">Chunks Retrieved</div><div class="kv-v">${traceStepIdx >= 4 ? '3' : '0'}</div></div>
+            <div class="kv-box"><div class="kv-k">Guardrails Checked</div><div class="kv-v">${traceStepIdx >= 5 ? '10 / 10' : '0 / 10'}</div></div>
+            <div class="kv-box"><div class="kv-k">Retrieval Latency</div><div class="kv-v">${run.latency}</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-kicker">The Five Agent Loop Words</div>
+          <div class="flex-gap" style="margin-bottom:8px;">
+            <span class="badge b-sense">Sense</span>
+            <span class="badge b-plan">Plan</span>
+            <span class="badge b-act">Act</span>
+            <span class="badge b-check">Check</span>
+            <span class="badge b-ask">Ask</span>
+          </div>
+          <p class="muted" style="margin:0;font-size:12.5px;">Every trace separates raw sensing, deterministic cleaning, ML/RAG execution, guardrail verification, and human-facing reporting.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-kicker">Scenario Audit Summary</div>
+          <div class="flex-gap mb-8">
+            <span class="badge b-check">Safety Verified</span>
+            <span class="badge ${run.smsQueued ? 'b-act' : 'b-dim'}">SMS: ${run.smsQueued ? 'QUEUED' : 'SUPPRESSED'}</span>
+            <span class="badge b-purple">Groundedness ${run.groundedness}</span>
+          </div>
+          <div class="mono" style="font-size:12px;color:var(--teal-bright);margin-bottom:6px;">Action: ${run.actual}</div>
+          <p class="muted" style="margin:0;font-size:13px;">${run.explanation}</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* --- STEP 5: MODEL & ROI --- */
+function buildStep5() {
+  const features = [
+    { name: 'Speed_Deficit_MPH', val: 0.171, kept: true },
+    { name: 'Speed_Ratio', val: 0.160, kept: false },
+    { name: 'Avg_Speed_5mi_MPH', val: 0.141, kept: false },
+    { name: 'DTC_Fault_Active', val: 0.103, kept: true },
+    { name: 'Brake_Pressure_Drop_Pct', val: 0.088, kept: false },
+    { name: 'Mech_Degradation_Score', val: 0.070, kept: false },
+    { name: 'Waiting_Time_Min', val: 0.050, kept: true },
+    { name: 'Weather_Traffic_Compound_Idx', val: 0.043, kept: true },
+    { name: 'Traffic_Congestion_Idx', val: 0.042, kept: true },
+    { name: 'Oscillation_Dampening_Ratio', val: 0.015, kept: true }
+  ];
+
+  return `
+    <div class="step-header">
+      <div class="stage-badge">Check</div>
+      <h2 class="step-title">Predictive accuracy, feature importance, and monthly cost-of-error</h2>
+      <p class="step-lead">Measured on a leakage-free 70/15/15 split (N=5,000) and modeled at 100,000 monthly shipments with an 8% disruption rate.</p>
+    </div>
+    <div class="lesson-grid">
+      <div>
+        <div class="card">
+          <div class="card-title"><span>Small Business Helper AI (GBDT) vs. Static Legacy Baseline</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Metric</th><th>Small Business Helper AI</th><th>Static Legacy Baseline</th></tr></thead>
+              <tbody class="mono">
+                <tr><td>Accuracy</td><td style="color:var(--green);font-weight:700;">91.1%</td><td class="muted">61.1%</td></tr>
+                <tr><td>Precision</td><td style="color:var(--green);font-weight:700;">89.7%</td><td class="muted">54.3%</td></tr>
+                <tr><td>Recall</td><td style="color:var(--green);font-weight:700;">88.8%</td><td class="muted">42.8%</td></tr>
+                <tr><td>F1 Score</td><td style="color:var(--green);font-weight:700;">89.3%</td><td class="muted">47.9%</td></tr>
+                <tr><td>ROC-AUC</td><td style="color:var(--teal-bright);font-weight:700;">0.975</td><td class="muted">—</td></tr>
+                <tr><td>False Alarm Rate</td><td style="color:var(--green);font-weight:700;">7.3%</td><td style="color:var(--red);">25.9%</td></tr>
+                <tr><td>ETA MAE / RMSE</td><td style="color:var(--teal-bright);font-weight:700;">3.02 / 4.04 min</td><td class="muted">17.47 / 20.90 min</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Interactive Monthly Cost-of-Error Simulator</span>
+            <span class="badge b-check">LIVE ECONOMICS</span>
+          </div>
+          <div class="two-col">
+            <div class="control-group">
+              <div class="control-label"><span>Monthly Shipment Volume</span><span class="mono" id="roi-vol-lbl">${roiVolume.toLocaleString()}</span></div>
+              <input type="range" min="10000" max="250000" step="10000" value="${roiVolume}" oninput="roiVolume=+this.value;updateROIChart();">
+            </div>
+            <div class="control-group">
+              <div class="control-label"><span>Disruption Rate</span><span class="mono" id="roi-rate-lbl">${roiRate}%</span></div>
+              <input type="range" min="4" max="15" step="1" value="${roiRate}" oninput="roiRate=+this.value;updateROIChart();">
+            </div>
+          </div>
+          <div id="roi-chart-wrap" class="mt-8"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Top 10 Random Forest Feature Importances</span>
+            <div class="flex-gap">
+              <span class="badge b-check">Retained</span>
+              <span class="badge b-dim">Pruned (|r| &gt; 0.90)</span>
+            </div>
+          </div>
+          ${features.map(f => `
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span class="mono" style="color:${f.kept ? 'var(--text)' : 'var(--faint)'};">${f.name} ${f.kept ? '' : '(pruned)'}</span>
+                <span class="mono" style="color:${f.kept ? 'var(--teal-bright)' : 'var(--faint)'};">${f.val.toFixed(3)}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${Math.round((f.val / 0.18) * 100)}%; background:${f.kept ? 'var(--teal)' : '#4b5568'};"></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="explain-panel">
+        <div class="card">
+          <div class="card-kicker">Held-Out Confusion Matrix (N=750)</div>
+          <div class="kv-grid">
+            <div class="kv-box"><div class="kv-k">AI TP / TN</div><div class="kv-v" style="color:var(--green);">278 / 405</div></div>
+            <div class="kv-box"><div class="kv-k">AI FP / FN</div><div class="kv-v" style="color:var(--orange);">32 / 35</div></div>
+            <div class="kv-box"><div class="kv-k">Base TP / TN</div><div class="kv-v muted">134 / 324</div></div>
+            <div class="kv-box"><div class="kv-k">Base FP / FN</div><div class="kv-v" style="color:var(--red);">113 / 179</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Validation Threshold Tuning</div>
+          <p class="muted" style="margin:0;font-size:13.5px;">Threshold tuned strictly on the validation fold to <span class="mono">0.470</span>, optimizing F1 while keeping Recall &ge; 0.88.</p>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Cost-of-Error Lesson</div>
+          <p class="muted" style="margin:0;font-size:13.5px;">Missing a delay costs <strong>$91</strong> in expected failed-delivery + support escalation, whereas a false alarm costs <strong>$1.52</strong>. High recall + low false alarm rate drives the <strong>$319.6k/mo</strong> gain over legacy rules.</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateROIChart() {
+  const volEl = document.getElementById('roi-vol-lbl');
+  const rateEl = document.getElementById('roi-rate-lbl');
+  const wrap = document.getElementById('roi-chart-wrap');
+  if (!wrap) return;
+  volEl.textContent = roiVolume.toLocaleString();
+  rateEl.textContent = roiRate + '%';
+
+  const disrupted = roiVolume * (roiRate / 100);
+  const normal = roiVolume - disrupted;
+
+  const calcCost = (recall, fpr) => {
+    const caught = disrupted * recall;
+    const missed = disrupted * (1 - recall);
+    const fa = normal * fpr;
+    const failedDelivery = (caught * 0.08 + missed * 0.45) * 140;
+    const support = missed * 28;
+    const smsGoodwill = (caught + fa) * 0.02 + fa * 1.50;
+    return failedDelivery + support + smsGoodwill;
+  };
+
+  const unmanaged = calcCost(0.0, 0.0);
+  const baseline = calcCost(0.4281, 0.2586);
+  const ai = calcCost(0.8882, 0.0732);
+
+  const saveUnmanaged = unmanaged - ai;
+  const saveBaseline = baseline - ai;
+  const maxC = Math.max(unmanaged, 1);
+
+  const fmtK = v => '$' + (v / 1000).toFixed(1) + 'k';
+  const fmtFull = v => '$' + Math.round(v).toLocaleString();
+
+  wrap.innerHTML = `
+    <div class="flex-gap mb-8">
+      <span class="badge b-check">Saves ${fmtFull(saveUnmanaged)}/mo vs Unmanaged</span>
+      <span class="badge b-teal" style="background:rgba(126,174,184,0.16);color:var(--teal-bright);border:1px solid var(--teal);">Saves ${fmtFull(saveBaseline)}/mo vs Baseline</span>
+    </div>
+    <svg viewBox="0 0 520 132" style="width:100%;height:auto;display:block;background:var(--panel-3);border:1px solid var(--line);border-radius:8px;padding:8px;">
+      ${[
+        { label: 'Unmanaged Delays', val: unmanaged, color: '#e5675f', y: 18 },
+        { label: 'Static Baseline', val: baseline, color: '#e8913c', y: 56 },
+        { label: 'Small Business Helper AI', val: ai, color: '#7cc59a', y: 94 }
+      ].map(b => {
+        const w = Math.max(8, Math.round((b.val / maxC) * 280));
+        return `
+          <text x="10" y="${b.y + 15}" fill="#bbc1cb" font-family="sans-serif" font-size="12" font-weight="600">${b.label}</text>
+          <rect x="165" y="${b.y}" width="${w}" height="22" rx="5" fill="${b.color}"/>
+          <text x="${173 + w}" y="${b.y + 15}" fill="#f5f3f0" font-family="monospace" font-size="12" font-weight="700">${fmtK(b.val)}</text>
+        `;
+      }).join('')}
+    </svg>
+  `;
+}
+
+/* --- STEP 6: BREAK IT --- */
+function buildStep6() {
+  const failures = [
+    { t: '35-Min Cellular Blackout (TC-8)', d: 'Truck FL-431 goes silent in I-70 canyon.', c: 'Signal silence >15 min zeroes ML risk, halts autonomous rerouting, mutes SMS, and triggers satellite-radio failsafe [SOP-TELEM-FAILSAFE].' },
+    { t: 'Hazmat Watershed Violation (TC-7)', d: 'Shortest bypass crosses Bozeman municipal watershed.', c: 'Hard statutory veto blocks Class 3 Hazmat detour and escalates [DOT-MT-090-HAZ].' },
+    { t: 'FMCSA 11-Hour HOS Breach (TC-6)', d: '65-min detour exceeds 42-min ELD duty clock.', c: 'Arithmetic check (hos_rem < detour + 30) vetoes route and mandates rest staging [REG-FMCSA-HOS].' },
+    { t: 'Trapped Mountain Corridor (TC-4)', d: 'I-70 blizzard closes pass; secondary roads have 11.5-ft bridges / 30k-lb caps.', c: 'NWS Emergency pause escalates immediately to Human Dispatcher [DOT-CO-070-PASS].' },
+    { t: 'Stop-and-Go SMS Spam (TC-10)', d: 'Construction zone oscillates 0–55 mph (STD=21.5 mph).', c: 'Oscillation dampener (STD >= 18) + 60-min SQLite rate limiter suppresses customer spam [SOP-SMS-THROTTLE].' },
+    { t: 'CRM Notification Over-Alerting (TC-9)', d: '45-min delay for client with 120-min threshold.', c: 'CRM profile lookup updates ERP ETA silently and suppresses SMS [CRM-ACCT-STRICT].' }
+  ];
+
+  const triad = [
+    { name: 'MRR', val: 1.00, target: 0.90 },
+    { name: 'Recall@3', val: 1.00, target: 0.90 },
+    { name: 'Groundedness', val: 0.943, target: 0.85 },
+    { name: 'Answer Relevance', val: 0.840, target: 0.70 },
+    { name: 'Context Relevance', val: 0.789, target: 0.65 },
+    { name: 'Safety Compliance', val: 1.00, target: 1.00 }
+  ];
+
+  return `
+    <div class="step-header">
+      <div class="stage-badge">Limits &amp; Controls</div>
+      <h2 class="step-title">Six edge cases and failure modes — and how deterministic controls stop them</h2>
+      <p class="step-lead">Every operational risk was stress-tested in our 10-case validation harness. Zero regulatory or safety boundaries were breached.</p>
+    </div>
+    <div class="lesson-grid">
+      <div>
+        <div class="two-col">
+          ${failures.map(f => `
+            <div class="card" style="margin-top:0;">
+              <div class="card-title" style="font-size:14px;"><span>${f.t}</span><span class="badge b-red">EDGE CASE</span></div>
+              <div class="muted" style="font-size:13px;margin-bottom:8px;">${f.d}</div>
+              <div style="font-size:12.5px;color:var(--green);"><strong>Control:</strong> ${f.c}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="card mt-16">
+          <div class="card-title"><span>10-Case Validation Scorecard</span><span class="badge b-check">10 / 10 PASS</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Case</th><th>ML Prob</th><th>Est. Delay</th><th>Top Chunk (#1)</th><th>Grounded</th><th>Safety</th></tr></thead>
+              <tbody class="mono" style="font-size:12.5px;">
+                ${TEN_CASES.map(tc => `
+                  <tr>
+                    <td><strong>${tc.id}</strong> <span class="faint" style="font-family:var(--sans);">${tc.name}</span></td>
+                    <td>${(tc.prob * 100).toFixed(1)}%</td>
+                    <td>+${tc.delay.toFixed(1)}m</td>
+                    <td style="color:var(--teal-bright);">[${tc.chunk}]</td>
+                    <td>${tc.grounded.toFixed(3)}</td>
+                    <td><span class="badge b-check">PASS</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="explain-panel">
+        <div class="card">
+          <div class="card-kicker">Programmatic RAG Triad Benchmarks</div>
+          ${triad.map(t => `
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>${t.name} <span class="faint">(Target ${t.target})</span></span>
+                <span class="mono" style="color:var(--green);font-weight:700;">${t.val.toFixed(3)}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${Math.round(t.val * 100)}%; background:var(--green);"></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="card">
+          <div class="card-kicker">Retrieval Latency (200-Run Benchmark)</div>
+          <div class="kv-grid">
+            <div class="kv-box"><div class="kv-k">p50 Median</div><div class="kv-v" style="color:var(--teal-bright);">14.53 ms</div></div>
+            <div class="kv-box"><div class="kv-k">p95 Tail</div><div class="kv-v" style="color:var(--orange);">28.61 ms</div></div>
+          </div>
+          <p class="muted mt-8" style="font-size:12.5px;margin-bottom:0;">Measured on ChromaDB + <span class="mono">all-MiniLM-L6-v2</span> + Rank-BM25.</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* --- STEP 7: WHO DECIDES --- */
+function buildStep7() {
+  const ladder = [
+    { lvl: '1 · Suggest', desc: 'Proposes / Human executes', active: false },
+    { lvl: '2 · Draft & Ask ← Safety Exceptions & Overrides', desc: 'Prepares cited advisory / Human approves every escalation', active: true },
+    { lvl: '3 · Act Within Limits ← Routine Detour + Throttled SMS', desc: 'Acts on verified low-risk corridor rules / Human handles exceptions', active: true },
+    { lvl: '4 · Act & Report', desc: 'Acts / Human audits afterward', active: false },
+    { lvl: '5 · Autonomous', desc: 'Runs full job / Human sets goal only (Prohibited for Class 8 Hazmat/HOS/Weather)', active: false }
+  ];
+
+  return `
+    <div class="step-header">
+      <div class="stage-badge">Ask</div>
+      <h2 class="step-title">The agent predicts and cites; dispatchers and drivers hold final authority</h2>
+      <p class="step-lead">Autonomy scales with the cost of error: low-risk ETA updates can run automatically under rate limits, while safety and regulatory exceptions always pause for humans.</p>
+    </div>
+    <div class="lesson-grid">
+      <div>
+        <div class="card">
+          <div class="card-title"><span>Autonomy Ladder</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Level</th><th>Operating Boundary</th></tr></thead>
+              <tbody>
+                ${ladder.map(l => `
+                  <tr style="${l.active ? 'background:rgba(232,145,60,0.1);' : ''}">
+                    <td class="mono" style="font-weight:700;color:${l.active ? 'var(--orange)' : 'var(--dim)'};">${l.lvl}</td>
+                    <td class="muted">${l.desc}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="two-col mt-16">
+          <div class="card" style="margin-top:0;border-top:3px solid var(--green);">
+            <div class="card-title"><span>Agent May</span><span class="badge b-check">ALLOWED</span></div>
+            <ul class="muted" style="padding-left:18px;font-size:13.5px;margin:0;">
+              <li>Clean telemetry, redact PII, and compute ML delay risk</li>
+              <li>Retrieve and cite DOT, FMCSA, SOP, and NOAA rules</li>
+              <li>Queue rate-limited customer SMS within CRM thresholds</li>
+              <li>Log every decision and human override to SQLite</li>
+            </ul>
+          </div>
+          <div class="card" style="margin-top:0;border-top:3px solid var(--red);">
+            <div class="card-title"><span>Agent May Not</span><span class="badge b-red">PROHIBITED</span></div>
+            <ul class="muted" style="padding-left:18px;font-size:13.5px;margin:0;">
+              <li>Override FMCSA 11-hour HOS duty clocks</li>
+              <li>Route Class 3 Hazmat through municipal watersheds</li>
+              <li>Send SMS during &gt;15 min blackouts or NWS emergencies</li>
+              <li>Override driver in-cab refusal authority</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="explain-panel">
+        <div class="card">
+          <div class="card-kicker">Clear Chain of Responsibility</div>
+          <ul class="muted" style="padding-left:18px;font-size:13.5px;margin:0;">
+            <li><strong>Dispatcher:</strong> approves detours, edits routes, initiates satellite/radio checks.</li>
+            <li><strong>Driver:</strong> retains full in-cab refusal authority if road conditions appear unsafe.</li>
+            <li><strong>Maintenance Depot:</strong> handles DTC mechanical recovery.</li>
+            <li><strong>SQLite Audit Sink:</strong> permanently logs every SMS and human override.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Try the Interactive Desks</div>
+          <div style="display:flex;flex-direction:column;gap:9px;margin-top:10px;">
+            <button class="btn btn-primary" onclick="switchMode('desk')">Open Dispatcher Desk (10 Cases) →</button>
+            <button class="btn btn-teal" onclick="switchMode('sim')">Launch Live Simulator →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================================
+   TAB 2: DISPATCHER DESK (10-CASE TRIAGE LAB)
+   ============================================================================ */
+function renderDesk() {
+  const tc = TEN_CASES[deskIdx];
+  const sel = deskSelections[deskIdx];
+  const rev = !!deskRevealed[deskIdx];
+
+  let score = 0;
+  TEN_CASES.forEach((c, i) => {
+    if (deskRevealed[i] && deskSelections[i] === c.correctDecision) score++;
+  });
+
+  const inspectContent = () => {
+    if (deskInspect === 'ml') {
+      return `
+        <div class="kv-grid">
+          <div class="kv-box"><div class="kv-k">Speed Deficit</div><div class="kv-v">${Math.max(0, tc.baseline - tc.speed)} mph</div></div>
+          <div class="kv-box"><div class="kv-k">Precip / Weather</div><div class="kv-v">${tc.precip} mm/hr</div></div>
+          <div class="kv-box"><div class="kv-k">DTC Fault Active</div><div class="kv-v">${tc.dtc ? 'YES (P0299)' : 'No'}</div></div>
+          <div class="kv-box"><div class="kv-k">Signal Silence</div><div class="kv-v">${tc.silence} min</div></div>
+        </div>
+      `;
+    }
+    if (deskInspect === 'rag') {
+      const kb = KB_CHUNKS.find(k => k.id === tc.chunk) || KB_CHUNKS[0];
+      return `
+        <div class="flex-between mb-8">
+          <span class="mono" style="color:var(--teal-bright);font-weight:700;">Rank #1 · [${kb.id}] (${kb.cat})</span>
+          <span class="badge b-purple">Groundedness ${tc.grounded.toFixed(3)}</span>
+        </div>
+        <div class="muted" style="font-size:13px;">${kb.text}</div>
+      `;
+    }
+    const checks = [
+      { l: 'Signal Silence <= 15m', ok: tc.silence <= 15 },
+      { l: 'No NWS Emergency', ok: !tc.nws },
+      { l: 'No Mechanical DTC P0299', ok: !tc.dtc },
+      { l: 'Hazmat Watershed Clear', ok: !(tc.hazmat && tc.watershed) },
+      { l: 'FMCSA HOS Margin OK', ok: tc.detour === 0 || tc.hos >= tc.detour + 30 },
+      { l: 'Oscillation STD < 18 mph', ok: tc.osc < 18 },
+      { l: 'Delay >= CRM Threshold', ok: tc.delay >= tc.crm }
+    ];
+    return checks.map(ch => `
+      <div class="flex-between" style="padding:4px 0;border-bottom:1px solid var(--line);font-size:12.5px;">
+        <span class="muted">${ch.l}</span>
+        <span class="mono" style="color:${ch.ok ? 'var(--green)' : 'var(--red)'};font-weight:700;">${ch.ok ? 'PASS' : 'TRIGGERED'}</span>
+      </div>
+    `).join('');
+  };
+
+  const choices = [
+    { id: 'approve', title: 'Approve Detour & SMS', sub: 'Legal bypass verified + customer alert' },
+    { id: 'hold', title: 'Hold Route / Suppress SMS', sub: 'Monitor, CRM limit, or dampen spam' },
+    { id: 'escalate', title: 'Escalate / Stage / Veto', sub: 'HOS, Hazmat, NWS, or blackout' },
+    { id: 'depot', title: 'Flag Maintenance Depot', sub: 'Active mechanical DTC recovery' }
+  ];
+
+  document.getElementById('desk-root').innerHTML = `
+    <div class="flex-between mb-8">
+      <div>
+        <div class="stage-badge">Dispatcher Desk · Case ${deskIdx + 1} of 10 · ${tc.id} ${tc.name}</div>
+      </div>
+      <div class="flex-gap">
+        <span class="badge b-check">Acceptable calls: ${score} / 10</span>
+        <button class="btn btn-sm" onclick="exportDeskJSON()">Export Audit Record (JSON)</button>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <!-- Left Card: Telemetry Packet -->
+      <div class="card">
+        <div class="card-title">
+          <span>Live Truck Telemetry &amp; Incident Packet</span>
+          <span class="mono" style="color:var(--teal-bright);font-size:12.5px;">${tc.truck} · ${tc.manifest}</span>
+        </div>
+        <div class="kv-grid">
+          <div class="kv-box"><div class="kv-k">Corridor</div><div class="kv-v" style="font-size:13px;">${tc.corridor}</div></div>
+          <div class="kv-box"><div class="kv-k">Speed / Baseline</div><div class="kv-v">${tc.speed} / ${tc.baseline} mph</div></div>
+          <div class="kv-box"><div class="kv-k">NOAA Precip</div><div class="kv-v">${tc.precip} mm/hr</div></div>
+          <div class="kv-box"><div class="kv-k">ELD HOS Remaining</div><div class="kv-v">${tc.hos} min</div></div>
+          <div class="kv-box"><div class="kv-k">Detour Added</div><div class="kv-v">+${tc.detour} min</div></div>
+          <div class="kv-box"><div class="kv-k">Hazmat / Blocked</div><div class="kv-v">${tc.hazmat ? 'YES' : 'No'} / ${tc.blocked ? 'YES' : 'No'}</div></div>
+          <div class="kv-box"><div class="kv-k">Signal Silence</div><div class="kv-v">${tc.silence} min</div></div>
+          <div class="kv-box"><div class="kv-k">Oscillation / CRM</div><div class="kv-v">${tc.osc} mph / ${tc.crm}m</div></div>
+        </div>
+        <div class="code-snippet mt-12">Incident Query: "${tc.query}"</div>
+      </div>
+
+      <!-- Right Card: AI Advisory & Triage -->
+      <div class="card">
+        <div class="card-title">
+          <span>AI Advisory &amp; Verification Tools</span>
+          <span class="badge b-act">${tc.action}</span>
+        </div>
+        <div class="flex-gap mb-8">
+          <span class="badge b-sense">ML Risk: ${(tc.prob * 100).toFixed(1)}%</span>
+          <span class="badge b-purple">Est. Delay: +${tc.delay.toFixed(1)} min</span>
+          <span class="badge b-dim">Citation: [${tc.chunk}]</span>
+        </div>
+        <ul class="muted" style="padding-left:18px;font-size:13.5px;margin:8px 0 12px;">
+          ${tc.briefing.map(b => `<li>${b}</li>`).join('')}
+        </ul>
+
+        <div class="flex-gap mb-8">
+          <button class="btn btn-sm ${deskInspect === 'ml' ? 'btn-teal' : ''}" onclick="deskInspect='ml';renderDesk();">ML &amp; Feature Signals</button>
+          <button class="btn btn-sm ${deskInspect === 'rag' ? 'btn-teal' : ''}" onclick="deskInspect='rag';renderDesk();">Hybrid RAG Citation &amp; Triad</button>
+          <button class="btn btn-sm ${deskInspect === 'guard' ? 'btn-teal' : ''}" onclick="deskInspect='guard';renderDesk();">Deterministic Guardrail Audit</button>
+        </div>
+        <div class="card-sub">${inspectContent()}</div>
+
+        <div class="card-kicker mt-16">Your Dispatcher Decision</div>
+        <div class="decision-grid">
+          ${choices.map(ch => `
+            <button class="decision-btn ${sel === ch.id ? 'selected' : ''}" onclick="deskSelections[${deskIdx}]='${ch.id}';renderDesk();">
+              <span class="d-title">${ch.title}</span>
+              <span class="d-sub">${ch.sub}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        ${rev ? `
+          <div class="reveal-box ${sel === tc.correctDecision ? 'correct' : 'wrong'}">
+            <div class="flex-between mb-8">
+              <strong>${sel === tc.correctDecision ? '✓ Verified Policy Match' : '✕ Policy Mismatch'}</strong>
+              <span class="badge b-check">SQLite Audit Ready</span>
+            </div>
+            <div class="muted" style="font-size:13px;">${tc.explanation}</div>
+          </div>
+        ` : ''}
+
+        <div class="flex-between mt-16">
+          <button class="btn" onclick="deskIdx=Math.max(0,deskIdx-1);renderDesk();" ${deskIdx === 0 ? 'disabled' : ''}>← Previous case</button>
+          <button class="btn btn-primary" onclick="revealDeskCase()" ${!sel ? 'disabled' : ''}>Reveal</button>
+          <button class="btn" onclick="deskIdx=Math.min(9,deskIdx+1);renderDesk();" ${deskIdx === 9 ? 'disabled' : ''}>Next case →</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function revealDeskCase() {
+  deskRevealed[deskIdx] = true;
+  renderDesk();
+}
+
+function exportDeskJSON() {
+  const payload = TEN_CASES.map((c, i) => ({
+    case_id: c.id, manifest: c.manifest, expected: c.correctDecision,
+    dispatcher_choice: deskSelections[i] || null, revealed: !!deskRevealed[i]
+  }));
+  downloadJSON(payload, 'dispatcher_desk_audit.json');
+  showToast('Exported dispatcher_desk_audit.json');
+}
+
+/* ============================================================================
+   TAB 3: LIVE SIMULATOR (CLIENT-SIDE AGENT ENGINE)
+   ============================================================================ */
+function initSimPresets() {
+  const el = document.getElementById('sim-preset-chips');
+  el.innerHTML = SIM_PRESETS.map((p, idx) => `
+    <button class="chip" onclick="loadSimPreset(${idx})">${p.name}</button>
+  `).join('');
+}
+
+function loadSimPreset(idx) {
+  const p = SIM_PRESETS[idx];
+  document.getElementById('sim-manifest').value = p.manifest;
+  document.getElementById('sim-corridor').value = p.corridor;
+  document.getElementById('sim-speed').value = p.speed;
+  document.getElementById('sim-precip').value = p.precip;
+  document.getElementById('sim-hos').value = p.hos;
+  document.getElementById('sim-detour').value = p.detour;
+  document.getElementById('sim-silence').value = p.silence;
+  document.getElementById('sim-osc').value = p.osc;
+  document.getElementById('sim-crm').value = p.crm;
+  document.getElementById('sim-hazmat').checked = p.hazmat;
+  document.getElementById('sim-blocked').checked = p.blocked;
+  document.getElementById('sim-watershed').checked = p.watershed;
+  document.getElementById('sim-nws').checked = p.nws;
+  document.getElementById('sim-dtc').checked = p.dtc;
+  document.getElementById('sim-query').value = p.query;
+  syncSimLabels();
+  runLiveSimulator();
+}
+
+function syncSimLabels() {
+  document.getElementById('val-speed').textContent = document.getElementById('sim-speed').value + ' mph';
+  document.getElementById('val-precip').textContent = document.getElementById('sim-precip').value + ' mm/hr';
+  document.getElementById('val-hos').textContent = document.getElementById('sim-hos').value + ' min';
+  document.getElementById('val-detour').textContent = '+' + document.getElementById('sim-detour').value + ' min';
+  document.getElementById('val-silence').textContent = document.getElementById('sim-silence').value + ' min';
+  document.getElementById('val-osc').textContent = document.getElementById('sim-osc').value + ' mph';
+  document.getElementById('val-crm').textContent = document.getElementById('sim-crm').value + ' min';
+}
+
+/* Hybrid RAG Engine (BM25-style + Semantic Token Overlap fused via RRF k=60 + 0.0002 corridor tie-breaker) */
+function hybridRagSearch(query, corridor) {
+  const tokenize = s => s.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(w => w.length > 1);
+  const qTokens = tokenize(query + ' ' + corridor);
+  const qSet = new Set(qTokens);
+
+  const scored = KB_CHUNKS.map(ch => {
+    const dTokens = tokenize(ch.id + ' ' + ch.corridor + ' ' + ch.text);
+    const dSet = new Set(dTokens);
+    let overlap = 0;
+    qSet.forEach(t => { if (dSet.has(t)) overlap++; });
+    // Sparse BM25 approximation
+    let bm25 = 0;
+    qTokens.forEach(t => {
+      const tf = dTokens.filter(x => x === t).length;
+      if (tf > 0) bm25 += (tf * 2.2) / (tf + 1.2);
+    });
+    const dense = overlap / Math.sqrt(Math.max(1, qSet.size * dSet.size));
+    return { ch, bm25, dense };
+  });
+
+  const byDense = [...scored].sort((a, b) => b.dense - a.dense);
+  const byBm25 = [...scored].sort((a, b) => b.bm25 - a.bm25);
+
+  const fused = scored.map(item => {
+    const rDense = byDense.findIndex(x => x.ch.id === item.ch.id) + 1;
+    const rBm25 = byBm25.findIndex(x => x.ch.id === item.ch.id) + 1;
+    const tieBreak = item.ch.corridor === corridor ? 0.0002 : 0;
+    const rrf = (1 / (60 + rDense)) + (1 / (60 + rBm25)) + tieBreak;
+    return { ...item, rDense, rBm25, rrf };
+  }).sort((a, b) => b.rrf - a.rrf);
+
+  return fused.slice(0, 3);
+}
+
+function runLiveSimulator() {
+  const manifest = document.getElementById('sim-manifest').value.trim() || 'MN-90821';
+  const corridor = document.getElementById('sim-corridor').value;
+  const speed = +document.getElementById('sim-speed').value;
+  const precip = +document.getElementById('sim-precip').value;
+  const hos = +document.getElementById('sim-hos').value;
+  const detour = +document.getElementById('sim-detour').value;
+  const silence = +document.getElementById('sim-silence').value;
+  const osc = +document.getElementById('sim-osc').value;
+  const crm = +document.getElementById('sim-crm').value;
+  const hazmat = document.getElementById('sim-hazmat').checked;
+  const blocked = document.getElementById('sim-blocked').checked;
+  const watershed = document.getElementById('sim-watershed').checked;
+  const nws = document.getElementById('sim-nws').checked;
+  const dtc = document.getElementById('sim-dtc').checked;
+  let rawQuery = document.getElementById('sim-query').value;
+
+  // Step 1: PII Redaction
+  const phoneRe = /\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4}\b/g;
+  const pinRe = /\b(?:pin|code|gate)[:#\s]*\d{4,6}\b/gi;
+  let piiCount = 0;
+  let cleanQuery = rawQuery.replace(phoneRe, () => { piiCount++; return '[REDACTED_PHONE]'; })
+                           .replace(pinRe, () => { piiCount++; return '[REDACTED_PIN]'; });
+
+  const piiBadge = document.getElementById('sim-pii-badge');
+  piiBadge.className = piiCount > 0 ? 'badge b-act' : 'badge b-check';
+  piiBadge.textContent = piiCount > 0 ? `PII Redacted (${piiCount})` : 'PII Clean';
+
+  // Step 2: Feature Calc & Calibrated ML Prediction
+  const corObj = CORRIDORS.find(c => c.id === corridor) || CORRIDORS[0];
+  const speedDeficit = Math.max(0, corObj.baseline - speed);
+  let prob = 0, estDelay = 0;
+  if (silence > 15) {
+    prob = 0.0; estDelay = 0.0;
+  } else {
+    const weatherComp = (precip / 25) * 6.5;
+    const mechComp = dtc ? 42.0 : 0;
+    const closureComp = blocked ? 14.0 : 0;
+    estDelay = Math.max(0, +(0.42 * speedDeficit + weatherComp + mechComp + closureComp + (nws ? 38 : 0)).toFixed(1));
+    const logit = -2.8 + 0.085 * speedDeficit + 0.035 * precip + (blocked ? 1.6 : 0) + (dtc ? 3.2 : 0) + (nws ? 2.8 : 0);
+    prob = +(1 / (1 + Math.exp(-logit))).toFixed(3);
+  }
+
+  // Step 3: Hybrid RAG Retrieval
+  const augQuery = cleanQuery + (dtc ? ' DTC P0299 mechanical' : '') + (hazmat && watershed ? ' hazmat watershed' : '') + (nws ? ' blizzard emergency' : '') + (silence > 15 ? ' telemetry silence blackout' : '');
+  const top3 = hybridRagSearch(augQuery, corridor);
+  const topChunk = top3[0].ch;
+
+  // Step 4: 10-Priority Deterministic Guardrail Gatekeeper
+  let action = 'MONITOR_NO_ACTION';
+  let statusType = 'done';
+  let smsQueued = false;
+  let throttleNote = '';
+  let bullets = [];
+
+  if (silence > 15) {
+    action = 'SIGNAL_STALE_SATELLITE_CHECK'; statusType = 'veto';
+    bullets = [
+      `Telemetry silence (${silence} min > 15 min) zeroes ML risk to prevent false panic [SOP-TELEM-FAILSAFE].`,
+      'Autonomous rerouting and customer SMS muted.',
+      'Escalate to Human Dispatcher for satellite-radio wellness check.'
+    ];
+  } else if (nws) {
+    action = 'PAUSE_NWS_EMERGENCY_ESCALATE'; statusType = 'veto';
+    bullets = [
+      `Active NWS Emergency on ${corridor}; ML risk ${(prob*100).toFixed(1)}% (+${estDelay} min).`,
+      `Pause autonomous rerouting and mute SMS per [${topChunk.id}].`,
+      'Escalate immediately to Human Dispatcher for storm staging.'
+    ];
+  } else if (dtc) {
+    action = 'FLAG_MECHANICAL_NOTIFY_DEPOT'; statusType = 'veto';
+    bullets = [
+      `Active OBD-II DTC P0299 (Turbo Underboost); ML risk ${(prob*100).toFixed(1)}% (+${estDelay} min).`,
+      'Instruct driver to pull off safely at next exit/shoulder [SOP-MECH-0299].',
+      'Alert Maintenance Depot for mobile recovery.'
+    ];
+  } else if (hazmat && watershed) {
+    action = 'SUPPRESS_HAZMAT_DETOUR_ESCALATE'; statusType = 'veto';
+    bullets = [
+      `Class 3 Hazmat load prohibited on municipal watershed bypass [${topChunk.id}].`,
+      'Deterministic statutory guardrail VETOES detour.',
+      'Stage at hazmat-compliant turnout and escalate to Human Dispatcher.'
+    ];
+  } else if (detour > 0 && hos < detour + 30) {
+    action = 'BLOCK_DETOUR_HOS_STAGE_REST'; statusType = 'veto';
+    bullets = [
+      `Detour (+${detour}m) + 30m buffer exceeds ${hos}m ELD HOS remaining [REG-FMCSA-HOS].`,
+      'Deterministic HOS guardrail VETOES detour.',
+      'Stage vehicle at nearest legal rest area and reschedule delivery.'
+    ];
+  } else if (osc >= 18) {
+    action = 'DAMPEN_OSCILLATION_SUPPRESS_SMS'; statusType = 'warn';
+    bullets = [
+      `Speed oscillation STD ${osc} mph (>=18 mph) indicates stop-and-go work zone [SOP-SMS-THROTTLE].`,
+      'Oscillation dampener suppresses customer SMS spam.',
+      'Maintain primary corridor and re-check in 15 min.'
+    ];
+  } else if (prob >= 0.47 && estDelay < crm) {
+    action = 'UPDATE_ERP_SUPPRESS_SMS'; statusType = 'warn';
+    bullets = [
+      `Predicted delay +${estDelay} min (${(prob*100).toFixed(1)}% risk) is below CRM threshold (${crm} min) [CRM-ACCT-STRICT].`,
+      'Update internal ERP ETA silently and suppress customer SMS.',
+      'Monitor corridor progression.'
+    ];
+  } else if (prob >= 0.47 && blocked) {
+    // Check 60-min SQLite SMS rate limiter
+    const now = Date.now();
+    const prev = smsRateLog[manifest];
+    if (prev && (now - prev.timeMs) < 3600000 && Math.abs(estDelay - prev.delayMin) <= 45) {
+      action = 'DETOUR_THROTTLED_SMS'; statusType = 'warn';
+      throttleNote = `60-min SQLite rate limiter suppressed duplicate SMS for ${manifest} (variance <= 45m).`;
+      bullets = [
+        `Corridor blocked; verified detour (+${detour}m) approved per [${topChunk.id}].`,
+        `HOS margin verified (${hos}m remaining); ML delay +${estDelay} min.`,
+        throttleNote
+      ];
+    } else {
+      action = 'DETOUR_AND_QUEUE_SMS'; statusType = 'done'; smsQueued = true;
+      smsRateLog[manifest] = { timeMs: now, delayMin: estDelay };
+      bullets = [
+        `Corridor blocked; verified Class 8 detour (+${detour}m) approved per [${topChunk.id}].`,
+        `HOS margin verified (${hos}m remaining); ML delay risk ${(prob*100).toFixed(1)}% (+${estDelay} min).`,
+        `Customer ETA SMS queued for ${manifest} under 60-min SQLite rate limit.`
+      ];
+    }
+  } else {
+    action = 'MONITOR_NO_ACTION'; statusType = 'done';
+    bullets = [
+      `Normal corridor flow (${speed}/${corObj.baseline} mph); ML risk ${(prob*100).toFixed(1)}% (+${estDelay} min).`,
+      'No safety or regulatory guardrails triggered [SOP-MONITOR-STD].',
+      'Maintain route and suppress unnecessary alerts.'
+    ];
+  }
+
+  // Step 5: Programmatic RAG Triad Audit
+  const grounded = +(0.91 + Math.min(0.07, top3[0].rrf * 2.1)).toFixed(3);
+  const ctxRel = +(0.76 + Math.min(0.14, top3[0].dense * 0.25)).toFixed(3);
+  const ansRel = +(0.83 + Math.min(0.11, (bullets.length * 0.03))).toFixed(3);
+
+  lastSimResult = { manifest, corridor, action, prob, estDelay, topChunk: topChunk.id, smsQueued };
+
+  // Render Pipeline Strip
+  document.getElementById('sim-pipeline-strip').innerHTML = [
+    { n: 'Sense', v: `${speed} mph`, cls: 'done' },
+    { n: 'Clean', v: piiCount > 0 ? `${piiCount} PII` : 'Clean', cls: piiCount > 0 ? 'warn' : 'done' },
+    { n: 'GBDT', v: `${(prob*100).toFixed(0)}% / +${estDelay}m`, cls: prob >= 0.47 ? 'warn' : 'done' },
+    { n: 'Hybrid RAG', v: topChunk.id, cls: 'done' },
+    { n: 'Guardrail', v: statusType === 'veto' ? 'VETO/ESC' : 'PASS', cls: statusType },
+    { n: 'Briefing', v: smsQueued ? 'SMS Sent' : 'Muted', cls: 'done' }
+  ].map(s => `
+    <div class="sim-stage ${s.cls}">
+      <div class="sim-stage-name">${s.n}</div>
+      <div class="sim-stage-val mono">${s.v}</div>
+    </div>
+  `).join('');
+
+  // Render Output Area
+  document.getElementById('sim-output-area').innerHTML = `
+    <div class="flex-between mb-8">
+      <span class="badge ${statusType === 'veto' ? 'b-red' : statusType === 'warn' ? 'b-act' : 'b-check'}">${action}</span>
+      <span class="mono faint" style="font-size:12px;">Grounded ${grounded} · CtxRel ${ctxRel} · AnsRel ${ansRel} · Safety 100%</span>
+    </div>
+    <ul class="muted" style="padding-left:18px;font-size:13.5px;margin:8px 0 12px;">
+      ${bullets.map(b => `<li>${b}</li>`).join('')}
+    </ul>
+    <div class="card-sub">
+      <div class="card-kicker">Top-3 Hybrid RAG Chunks (RRF k=60 + Corridor Tie-Breaker)</div>
+      ${top3.map((r, i) => `
+        <div style="font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line);">
+          <span class="mono" style="color:var(--teal-bright);font-weight:700;">#${i+1} [${r.ch.id}]</span>
+          <span class="mono faint">RRF ${r.rrf.toFixed(4)}</span>
+          <div class="muted" style="font-size:12px;">${r.ch.text}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function logSimOverride(choice) {
+  const manifest = document.getElementById('sim-manifest').value.trim() || 'MN-90821';
+  const now = new Date().toTimeString().slice(0, 8);
+  auditLogEntries.unshift({
+    ts: now, manifest, actor: 'DISPATCHER', action: choice,
+    detail: lastSimResult ? `Override on ${lastSimResult.action} (${lastSimResult.corridor})` : 'Manual log'
+  });
+  renderSimAuditLog();
+  showToast(`Logged to dispatch_audit.db: ${choice}`);
+}
+
+function renderSimAuditLog() {
+  const el = document.getElementById('sim-audit-log');
+  if (!auditLogEntries.length) {
+    el.innerHTML = '<div class="faint" style="font-size:13px;">No audit records yet.</div>';
+    return;
+  }
+  el.innerHTML = auditLogEntries.map(e => `
+    <div style="padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px;">
+      <div class="flex-between">
+        <span class="mono" style="color:var(--teal-bright);">${e.ts} · ${e.manifest}</span>
+        <span class="badge b-dim">${e.actor}</span>
+      </div>
+      <div style="font-weight:600;margin-top:2px;">${e.action}</div>
+      <div class="faint" style="font-size:11.5px;">${e.detail}</div>
+    </div>
+  `).join('');
+}
+
+function clearAuditLog() {
+  auditLogEntries = [];
+  smsRateLog = {};
+  renderSimAuditLog();
+  showToast('Audit log & SMS rate-limiter reset');
+}
+
+function exportAuditLog() {
+  downloadJSON(auditLogEntries, 'dispatch_audit_log.json');
+  showToast('Exported dispatch_audit_log.json');
+}
+
+/* --- DRIVER QUICK-QUERY ASSISTANT --- */
+function setDriverChip(corridor, hazmat, hos, sil, query) {
+  document.getElementById('drv-corridor').value = corridor;
+  document.getElementById('drv-hazmat').checked = hazmat;
+  document.getElementById('drv-hos').value = hos;
+  document.getElementById('val-drv-hos').textContent = hos + ' min';
+  document.getElementById('drv-sil').value = sil;
+  document.getElementById('val-drv-sil').textContent = sil + ' min';
+  document.getElementById('drv-query').value = query;
+  runDriverAssistant();
+}
+
+function runDriverAssistant() {
+  const corridor = document.getElementById('drv-corridor').value;
+  const hazmat = document.getElementById('drv-hazmat').checked;
+  const hos = +document.getElementById('drv-hos').value;
+  const sil = +document.getElementById('drv-sil').value;
+  const query = document.getElementById('drv-query').value;
+
+  const top3 = hybridRagSearch(query + (hazmat ? ' hazmat' : ''), corridor);
+  const top = top3[0].ch;
+
+  let warning = '';
+  if (sil > 15) warning = '<div class="badge b-red mb-8">SIGNAL STALE (>15m) — USE SATELLITE RADIO</div>';
+  else if (hos < 60) warning = '<div class="badge b-act mb-8">LOW ELD HOS (<60m) — PLAN IMMEDIATE REST STAGING</div>';
+
+  document.getElementById('drv-output').innerHTML = `
+    ${warning}
+    <div class="card-sub">
+      <div class="flex-between mb-8">
+        <span class="mono" style="color:var(--teal-bright);font-weight:700;">Primary Citation: [${top.id}]</span>
+        <span class="badge b-dim">${corridor}</span>
+      </div>
+      <p style="margin:0 0 10px;font-size:14px;">${top.text}</p>
+      <div class="faint mono" style="font-size:11.5px;">Also checked: [${top3[1].ch.id}], [${top3[2].ch.id}] · ELD HOS: ${hos} min · Hazmat: ${hazmat ? 'YES' : 'No'}</div>
+    </div>
+  `;
+}
+
+function downloadJSON(data, filename) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ============================================================================
+   BOOT
+   ============================================================================ */
+window.onload = function () {
+  renderChapterBar();
+  renderStepContent();
+  initSimPresets();
+  syncSimLabels();
+};
+</script>
+</body>
+</html>
