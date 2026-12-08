@@ -85,16 +85,3 @@ Completing this project builds practical proficiency across core deep learning a
 5. **Model Evaluation & Visual Verification:** Monitoring per-epoch loss and accuracy curves to track convergence and visually inspecting predictions on held-out validation images.
 
 ---
-
-## How to Run
-
-1. Clone the workshop repository and navigate into the project directory:
-   ```bash
-   git clone https://github.com/patitimoner/workshop-chihuahua-vs-muffin.git
-   cd workshop-chihuahua-vs-muffin
-   ```
-2. Install or upgrade the required dependencies (PyTorch, Torchvision, Matplotlib, `tqdm`, and `torchsummary`):
-   ```bash
-   pip install torch torchvision matplotlib tqdm torchsummary
-   ```
-3. Open `CNN_1 Chihuahua or Muffin.ipynb` in Jupyter Notebook or Google Colab and execute all cells sequentially.
