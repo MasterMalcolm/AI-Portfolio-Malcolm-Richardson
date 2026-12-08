@@ -85,15 +85,7 @@ Because the entire interactive workspace is packaged as a single standalone HTML
 2. **Open the application:**
    Double-click `agentic_logistics_ai.html` or open it directly in any modern web browser (Chrome, Edge, Firefox, Safari).
 
----
 
-## Repository Structure
-
-```text
-.
-├── agentic_logistics_ai.html   # Self-contained interactive web application (HTML/CSS/JS)
-└── README.md                   # Project documentation
-```
 
 ---
 
